@@ -208,6 +208,8 @@
     .fp-tool-btn { display:inline-flex; align-items:center; gap:5px; border:1px solid var(--border); background:#fff; color:var(--ink); border-radius:999px; padding:5px 10px; font-size:12px; font-weight:600; cursor:pointer; }
     .fp-tool-btn.active { background:var(--brand); color:#fff; border-color:var(--brand); }
     .fp-tool-btn svg { width:14px; height:14px; flex-shrink:0; }
+    .fp-custom-del { display:inline-flex; align-items:center; justify-content:center; width:15px; height:15px; border-radius:999px; margin-left:2px; font-size:11px; line-height:1; opacity:0.65; }
+    .fp-custom-del:hover { opacity:1; background:rgba(0,0,0,0.12); }
     .fp-ctrl-bar { display:flex; flex-wrap:wrap; align-items:center; gap:6px; margin-bottom:10px; padding:7px 10px; background:#f8fafc; border:1px solid var(--border); border-radius:10px; }
     .fp-ctrl-btn { border:1px solid var(--border); background:#fff; color:var(--ink); border-radius:8px; padding:4px 10px; font-size:12px; font-weight:600; cursor:pointer; }
     .fp-ctrl-btn:disabled { opacity:0.45; cursor:not-allowed; }
@@ -642,7 +644,7 @@
         <button type="button" class="fp-tool-btn" data-tool="เตียง" onclick="setFpTool('เตียง', this)">🛏️ เตียง</button>
         <button type="button" class="fp-tool-btn" data-tool="เก้าอี้" onclick="setFpTool('เก้าอี้', this)">🪑 เก้าอี้</button>
         <button type="button" class="fp-tool-btn" data-tool="กองของ" onclick="setFpTool('กองของ', this)">📦 กองของ</button>
-        <button type="button" class="fp-tool-btn" data-tool="__custom__" onclick="pickCustomFpTool(this)">🏷️ พิมพ์ชื่อเอง</button>
+        <button type="button" class="fp-tool-btn" id="fp-add-custom-btn" style="border-style:dashed;" onclick="addCustomFpTag()">➕ เพิ่มป้ายเอง</button>
       </div>
       <div class="fp-ctrl-bar">
         <button type="button" class="fp-ctrl-btn accent" id="fp-orient-btn" onclick="toggleFpOrientation()">↔️ แนววาง: แนวนอน</button>
@@ -2051,6 +2053,7 @@
 
     function openFloorplanModal() {
       initFpCanvas();
+      renderCustomFpTags();
       document.getElementById('modal-floorplan').classList.add('open');
       renderFpCanvas(true);
     }
@@ -2063,12 +2066,71 @@
       if (canvas) canvas.style.cursor = (tool === 'draw') ? 'crosshair' : (tool === 'select' ? 'move' : 'copy');
     }
 
-    function pickCustomFpTool(btn) {
-      const name = prompt('พิมพ์ชื่อเฟอร์นิเจอร์หรือจุดที่ต้องการวาง (เช่น ทีวี, ตู้เย็น, แอร์, เสา):', '');
+    const FP_CUSTOM_STORAGE_KEY = 'ai_smarthome_fp_custom_tags';
+
+    function loadCustomFpTags() {
+      try {
+        const raw = localStorage.getItem(FP_CUSTOM_STORAGE_KEY);
+        const arr = raw ? JSON.parse(raw) : [];
+        return Array.isArray(arr) ? arr.filter(x => typeof x === 'string' && x.trim()) : [];
+      } catch (e) { return []; }
+    }
+
+    function saveCustomFpTags(tags) {
+      try { localStorage.setItem(FP_CUSTOM_STORAGE_KEY, JSON.stringify(tags)); } catch (e) {}
+    }
+
+    function renderCustomFpTags(selectLabel = null) {
+      const toolbar = document.getElementById('fp-toolbar');
+      const addBtn = document.getElementById('fp-add-custom-btn');
+      if (!toolbar || !addBtn) return;
+      toolbar.querySelectorAll('.fp-custom-chip').forEach(el => el.remove());
+      const tags = loadCustomFpTags();
+      let toSelectBtn = null;
+      for (const label of tags) {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'fp-tool-btn fp-custom-chip';
+        btn.dataset.tool = label;
+        btn.onclick = () => setFpTool(label, btn);
+        const span = document.createElement('span');
+        span.textContent = '🏷️ ' + label;
+        const del = document.createElement('span');
+        del.className = 'fp-custom-del';
+        del.title = 'ลบป้ายนี้';
+        del.textContent = '×';
+        del.onclick = (ev) => {
+          ev.stopPropagation();
+          removeCustomFpTag(label);
+        };
+        btn.appendChild(span);
+        btn.appendChild(del);
+        toolbar.insertBefore(btn, addBtn);
+        if (selectLabel === label) toSelectBtn = btn;
+      }
+      if (toSelectBtn) setFpTool(selectLabel, toSelectBtn);
+    }
+
+    function addCustomFpTag() {
+      const name = prompt('พิมพ์ชื่อป้ายใหม่ที่ต้องการเพิ่ม (เช่น ตู้เย็น, ทีวี, แอร์, เครื่องซักผ้า):', '');
       if (!name || !name.trim()) return;
       const clean = name.trim().slice(0, 18);
-      btn.textContent = '🏷️ ' + clean;
-      setFpTool(clean, btn);
+      const tags = loadCustomFpTags();
+      if (!tags.includes(clean)) {
+        tags.push(clean);
+        saveCustomFpTags(tags);
+      }
+      renderCustomFpTags(clean);
+    }
+
+    function removeCustomFpTag(label) {
+      const tags = loadCustomFpTags().filter(t => t !== label);
+      saveCustomFpTags(tags);
+      renderCustomFpTags();
+      if (fpTool === label) {
+        const selectBtn = document.querySelector('#fp-toolbar .fp-tool-btn[data-tool="select"]');
+        setFpTool('select', selectBtn);
+      }
     }
 
     function toggleFpOrientation() {
