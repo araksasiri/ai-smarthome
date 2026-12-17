@@ -1,0 +1,788 @@
+import json
+from typing import Any
+from pydantic import BaseModel, Field
+from app.core.config import settings
+from app.services.store_links import build_store_links
+
+
+class ExtractedItem(BaseModel):
+    name: str
+    category: str = "ของใช้ทั่วไป"
+    suggested_room: str = "ห้องนั่งเล่น"
+    suggested_frequency: str = "ใช้สัปดาห์ละครั้ง"
+    suggested_space_method: str = "วางแนวตั้งหรือใส่กล่องมีป้ายชื่อ"
+    confidence: float = Field(default=0.9, ge=0.0, le=1.0)
+
+
+class ScanItemsResponse(BaseModel):
+    model_used: str
+    extracted_items: list[ExtractedItem]
+
+
+class StoreLink(BaseModel):
+    store: str
+    url: str
+
+
+class RecommendedGearAI(BaseModel):
+    name: str
+    quantity: int = Field(default=1, ge=1, le=20)
+    size_hint: str = "ขนาดกลาง"
+    reason: str = "ช่วยจัดระเบียบและประหยัดพื้นที่"
+    estimated_price_thb: int = Field(default=199, ge=10, le=50000)
+    search_query: str = ""
+
+
+class RecommendedGear(RecommendedGearAI):
+    store_links: list[StoreLink] = Field(default_factory=list)
+
+
+class ZoneAuditItem(BaseModel):
+    zone_name: str
+    items_found: list[str] = Field(default_factory=list)
+    estimated_volume: str = "ปานกลาง"
+    clutter_cause: str = "วางซ้อนกันไม่มีภาชนะแยก"
+
+
+class RoomInventoryAudit(BaseModel):
+    zones: list[ZoneAuditItem] = Field(default_factory=list)
+    permanent_constraints: list[str] = Field(default_factory=list)
+    available_wall_or_floor_spaces: list[str] = Field(default_factory=list)
+    total_items_detected: int = Field(default=0, ge=0, le=200)
+
+
+class RoomAnalysisAIOutput(BaseModel):
+    clutter_score: int = Field(default=70, ge=0, le=100)
+    summary: str
+    steps: list[str]
+    extracted_items: list[ExtractedItem]
+    recommended_gear: list[RecommendedGearAI] = Field(default_factory=list)
+    phase2_gear: list[RecommendedGearAI] = Field(default_factory=list)
+    budget_sufficiency_note: str = ""
+
+
+class RoomAnalysisResponse(BaseModel):
+    model_used: str
+    budget_thb: int = 1500
+    room_style: str = "มินิมอล สบายตา"
+    room_purpose: str = "ห้องเก็บของ / อเนกประสงค์"
+    permanent_items: str = ""
+    analysis_mode: str = "standard"
+    estimated_total_thb: int = 0
+    phase2_total_thb: int = 0
+    budget_sufficiency_note: str = ""
+    clutter_score: int = Field(default=70, ge=0, le=100)
+    summary: str
+    steps: list[str]
+    inventory_zones: list[ZoneAuditItem] = Field(default_factory=list)
+    extracted_items: list[ExtractedItem]
+    recommended_gear: list[RecommendedGear] = Field(default_factory=list)
+    phase2_gear: list[RecommendedGear] = Field(default_factory=list)
+
+
+class GearPin(BaseModel):
+    index: int = Field(ge=1, le=20)
+    name: str
+    x_pct: float = Field(default=50.0, ge=5.0, le=95.0)
+    y_pct: float = Field(default=50.0, ge=5.0, le=95.0)
+    placement_note: str = "วางในตำแหน่งที่แนะนำ"
+
+
+# ---------- Phase 3: Smart Placement Advisor & Semantic Search ----------
+class PlacementAlternative(BaseModel):
+    room: str
+    spot: str
+    box_code: str = ""
+    reason: str = ""
+
+
+class PlacementAdviceAI(BaseModel):
+    detected_item_name: str
+    category: str = "ของใช้ทั่วไป"
+    recommended_room: str = "ห้องทำงาน"
+    recommended_spot: str = "ชั้นวางของ"
+    recommended_box_code: str = ""
+    is_existing_box: bool = False
+    reason: str
+    space_tip: str = "เก็บแยกหมวดหมู่และติดป้ายรหัสกล่อง"
+    alternatives: list[PlacementAlternative] = Field(default_factory=list)
+
+
+class PlacementAdviceResponse(PlacementAdviceAI):
+    model_used: str
+
+
+class SemanticMatch(BaseModel):
+    id: str
+    relevance_score: float = Field(default=0.8, ge=0.0, le=1.0)
+    match_reason: str
+
+
+class SemanticSearchResult(BaseModel):
+    model_used: str
+    matches: list[SemanticMatch] = Field(default_factory=list)
+
+
+def _attach_store_links_and_total(
+    gear_list: list[RecommendedGearAI],
+) -> tuple[list[RecommendedGear], int]:
+    total = 0
+    enriched: list[RecommendedGear] = []
+    for g in gear_list:
+        query = (g.search_query or g.name).strip()
+        links = [StoreLink(**link) for link in build_store_links(query)]
+        item = RecommendedGear(
+            name=g.name,
+            quantity=g.quantity,
+            size_hint=g.size_hint,
+            reason=g.reason,
+            estimated_price_thb=g.estimated_price_thb,
+            search_query=query,
+            store_links=links,
+        )
+        total += item.quantity * item.estimated_price_thb
+        enriched.append(item)
+    return enriched, total
+
+
+def scan_image_with_vision_ai(
+    image_bytes: bytes,
+    mode: str = "single",
+    available_rooms: list[str] | None = None,
+) -> ScanItemsResponse:
+    """Model-agnostic Vision AI proxy using google-genai with Pydantic validation."""
+    rooms_list = available_rooms or ["ห้องนอน", "ห้องทำงาน", "ห้องนั่งเล่น", "ห้องครัว", "ห้องเก็บของ"]
+    if not settings.gemini_api_key:
+        if mode == "batch_box":
+            return ScanItemsResponse(
+                model_used="mock-local-dev",
+                extracted_items=[
+                    ExtractedItem(
+                        name="สายชาร์จและอแดปเตอร์ (โหมดทดสอบ — ใส่ GEMINI_API_KEY เพื่อสแกนจริง)",
+                        category="อุปกรณ์อิเล็กทรอนิกส์และสายไฟ",
+                        suggested_room="ห้องทำงาน",
+                        suggested_space_method="ม้วนรัดสายแยกซองซิปล็อก",
+                        confidence=0.93,
+                    ),
+                    ExtractedItem(
+                        name="อุปกรณ์สำนักงานขนาดเล็ก (โหมดทดสอบ)",
+                        category="เอกสารและเครื่องเขียน",
+                        suggested_room="ห้องทำงาน",
+                        suggested_space_method="ใช้ถาดแบ่งช่องในลิ้นชัก",
+                        confidence=0.89,
+                    ),
+                ],
+            )
+        return ScanItemsResponse(
+            model_used="mock-local-dev",
+            extracted_items=[
+                ExtractedItem(
+                    name="สิ่งของจากภาพถ่าย (โหมดทดสอบ — ใส่ GEMINI_API_KEY ใน .env)",
+                    category="ของใช้ทั่วไป",
+                    suggested_room=rooms_list[0],
+                    suggested_space_method="ใส่กล่องซ้อนพร้อมติดป้ายรหัส",
+                    confidence=0.92,
+                )
+            ],
+        )
+
+    from google import genai
+    from google.genai import types
+
+    client = genai.Client(api_key=settings.gemini_api_key)
+    mode_hint = (
+        "ภาพนี้คือภาพรวมของหลายชิ้นในกล่อง/ลิ้นชัก ให้แยกรายการสิ่งของเด่นๆ ออกมาทั้งหมด (สูงสุด 10 รายการ)"
+        if mode == "batch_box"
+        else "ภาพนี้คือสิ่งของ 1 ชิ้น ให้ระบุชื่อและรายละเอียดของชิ้นนี้"
+    )
+    prompt = (
+        f"คุณคือผู้ช่วยจัดระเบียบบ้านอัจฉริยะ {mode_hint} "
+        f"ตอบเป็น JSON Array ภาษาไทยเท่านั้น โดยเลือก suggested_room จาก {rooms_list} "
+        "และแนะนำ suggested_space_method ที่สั้นกระชับทำตามได้จริง"
+    )
+    resp = client.models.generate_content(
+        model=settings.ai_vision_model,
+        contents=[
+            types.Part.from_bytes(data=image_bytes, mime_type="image/jpeg"),
+            prompt,
+        ],
+        config=types.GenerateContentConfig(
+            response_mime_type="application/json",
+            response_schema=list[ExtractedItem],
+            temperature=0.2,
+        ),
+    )
+    parsed = [ExtractedItem.model_validate(item) for item in json.loads(resp.text or "[]")]
+    return ScanItemsResponse(model_used=settings.ai_vision_model, extracted_items=parsed)
+
+
+def _build_room_image_parts(
+    images_bytes: list[bytes],
+    angle_labels: list[str] | None,
+    floorplan_bytes: bytes | None,
+    room_dimensions: str,
+) -> list[Any]:
+    from google.genai import types
+
+    labels = angle_labels or [f"มุมที่ {i + 1}" for i in range(len(images_bytes[:4]))]
+    parts: list[Any] = []
+    for idx, b in enumerate(images_bytes[:4]):
+        lbl = labels[idx] if idx < len(labels) else f"มุมที่ {idx + 1}"
+        parts.append(f"[ภาพถ่ายห้อง {lbl}]")
+        parts.append(types.Part.from_bytes(data=b, mime_type="image/jpeg"))
+    if floorplan_bytes:
+        dim_hint = f" (ขนาดห้อง: {room_dimensions})" if room_dimensions.strip() else ""
+        parts.append(
+            f"[ภาพผังห้องมุมมองด้านบน 2D Top-Down Floorplan{dim_hint} — "
+            "ใช้ภาพนี้เป็นความจริงหลักเรื่องตำแหน่งเฟอร์นิเจอร์ ความลึกของห้อง และของที่ถูกบังในภาพถ่าย]"
+        )
+        parts.append(types.Part.from_bytes(data=floorplan_bytes, mime_type="image/jpeg"))
+    return parts
+
+
+def _call_vision_with_fallback(
+    client: Any,
+    target_model: str,
+    parts_payload: list[Any],
+    schema: Any,
+    temp: float,
+) -> tuple[str, str]:
+    from google.genai import types
+
+    try:
+        r = client.models.generate_content(
+            model=target_model,
+            contents=parts_payload,
+            config=types.GenerateContentConfig(
+                response_mime_type="application/json",
+                response_schema=schema,
+                temperature=temp,
+            ),
+        )
+        return r.text or "{}", target_model
+    except Exception:
+        if target_model != settings.ai_vision_model:
+            r = client.models.generate_content(
+                model=settings.ai_vision_model,
+                contents=parts_payload,
+                config=types.GenerateContentConfig(
+                    response_mime_type="application/json",
+                    response_schema=schema,
+                    temperature=temp,
+                ),
+            )
+            return r.text or "{}", f"{settings.ai_vision_model} (fallback)"
+        raise
+
+
+def audit_room_with_vision_ai(
+    images_bytes: list[bytes],
+    angle_labels: list[str] | None = None,
+    room_purpose: str = "ห้องเก็บของ / อเนกประสงค์",
+    permanent_items: str = "",
+    room_dimensions: str = "",
+    floorplan_bytes: bytes | None = None,
+    analysis_mode: str = "standard",
+) -> tuple[RoomInventoryAudit, str]:
+    """Pass 1 standalone: audits all zones, volumes, permanent furniture & open spaces across 1-4 photos + optional 2D floorplan."""
+    clean_purpose = (room_purpose or "ห้องเก็บของ / อเนกประสงค์").strip()
+    clean_permanent = (permanent_items or "").strip()
+    clean_dims = (room_dimensions or "").strip()
+    mode_norm = "deep" if (analysis_mode or "").strip().lower() == "deep" else "standard"
+
+    if not settings.gemini_api_key:
+        mock_audit = RoomInventoryAudit(
+            zones=[
+                ZoneAuditItem(
+                    zone_name="โซนม้านั่งไม้และด้านหน้า (โหมดทดสอบ)",
+                    items_found=["กล่องพัสดุ", "กระเป๋าผ้า", "ของใช้เบ็ดเตล็ด"],
+                    estimated_volume="ประมาณ 90 ลิตร (3–4 กอง)",
+                    clutter_cause="วางซ้อนทับบนพื้นผิวแนวนอน",
+                ),
+                ZoneAuditItem(
+                    zone_name="โซนมุมขวาและพื้นห้อง (โหมดทดสอบ)",
+                    items_found=["กระเป๋าเดินทาง", "กล่องกระดาษซ้อน", "อุปกรณ์สำนักงาน"],
+                    estimated_volume="ประมาณ 150 ลิตร",
+                    clutter_cause="ไม่มีชั้นวางแนวตั้ง",
+                ),
+            ],
+            permanent_constraints=["ตู้กระจก", "ม้านั่งไม้ยาว", "ปริ้นเตอร์"],
+            available_wall_or_floor_spaces=["พื้นที่เหนือตู้กระจก", "ใต้ม้านั่งไม้ยาว", "ผนังว่างด้านขวา"],
+            total_items_detected=12,
+        )
+        return mock_audit, "mock-local-dev"
+
+    from google import genai
+
+    client = genai.Client(api_key=settings.gemini_api_key)
+    target_model = settings.ai_deep_vision_model if mode_norm == "deep" else settings.ai_vision_model
+    image_parts = _build_room_image_parts(images_bytes, angle_labels, floorplan_bytes, clean_dims)
+
+    perm_line = (
+        f"ข้อจำกัด/บริบทเพิ่มเติมที่เจ้าของห้องระบุ (ของที่ห้ามย้ายออก หรือเฟอร์นิเจอร์/ของที่ถูกบังมองไม่เห็นในภาพ): {clean_permanent}"
+        if clean_permanent
+        else "เจ้าของห้องไม่ได้ระบุข้อจำกัดพิเศษ (ให้สังเกตเฟอร์นิเจอร์ถาวรหรือของชิ้นใหญ่เช่นตู้/เครื่องใช้ไฟฟ้าจากในภาพเอง)"
+    )
+    dim_line = f"ขนาดห้องโดยประมาณ: {clean_dims}" if clean_dims else "ขนาดห้อง: ไม่ระบุ (ให้ประเมินสัดส่วนจากเฟอร์นิเจอร์ในภาพ)"
+    fp_line = (
+        "มีภาพผังห้องมุมมองด้านบน (2D Floorplan) แนบมาด้วย ให้ใช้ผังนี้เชื่อมความลึก (Z-axis) และตำแหน่งเฟอร์นิเจอร์ที่อาจถูกบังในภาพถ่าย"
+        if floorplan_bytes
+        else ""
+    )
+
+    pass1_prompt = (
+        "คุณคือผู้เชี่ยวชาญสำรวจพื้นที่ห้อง (Pass 1: Zone-by-Zone Inventory Audit)\n"
+        f"ลักษณะการใช้งานห้องนี้: {clean_purpose}\n"
+        f"{dim_line}\n"
+        f"{perm_line}\n"
+        + (f"{fp_line}\n" if fp_line else "")
+        + f"\nกรุณาสแกนภาพถ่ายทั้ง {len(images_bytes[:4])} มุมด้านบนอย่างละเอียดทุกตารางนิ้ว (พื้น, บนโต๊ะ/ม้านั่ง, "
+        "มุมห้อง, ด้านหลังกองของ, บนตู้, ผนังว่าง) แล้วรวมมุมที่ซ้อนทับกันไม่ให้นับซ้ำ:\n"
+        "1) zones: แบ่งพื้นที่ออกเป็น 3-6 โซนที่เห็นจริงในภาพ/ผังห้อง พร้อมระบุรายการกลุ่มสิ่งของที่พบในแต่ละโซน "
+        "(items_found), ปริมาณโดยประมาณเป็นลิตรหรือจำนวนกอง/กล่อง (estimated_volume), และสาเหตุที่รก (clutter_cause)\n"
+        "2) permanent_constraints: รายการเฟอร์นิเจอร์ถาวรหรือของชิ้นใหญ่ที่ควรคงไว้ในห้อง (เช่น ตู้กระจก กระเป๋าเดินทาง ปริ้นเตอร์ ม้านั่ง โต๊ะด้านหลัง)\n"
+        "3) available_wall_or_floor_spaces: พื้นที่ว่างที่ยังใช้ประโยชน์ได้ เช่น พื้นที่เหนือตู้ ผนังว่างด้านซ้าย/ขวา ใต้โต๊ะ/ใต้ม้านั่ง\n"
+        "4) total_items_detected: จำนวนกลุ่มสิ่งของ/ภาชนะที่นับได้รวมทั้งห้อง\n"
+        "ตอบเป็น JSON ภาษาไทยเท่านั้น"
+    )
+    pass1_raw, used_model = _call_vision_with_fallback(client, target_model, image_parts + [pass1_prompt], RoomInventoryAudit, 0.15)
+    audit = RoomInventoryAudit.model_validate(json.loads(pass1_raw or "{}"))
+    return audit, used_model
+
+
+def analyze_room_with_vision_ai(
+    images_bytes: list[bytes],
+    budget_thb: int = 1500,
+    room_style: str = "มินิมอล สบายตา",
+    available_rooms: list[str] | None = None,
+    angle_labels: list[str] | None = None,
+    room_purpose: str = "ห้องเก็บของ / อเนกประสงค์",
+    permanent_items: str = "",
+    analysis_mode: str = "standard",
+    room_dimensions: str = "",
+    floorplan_bytes: bytes | None = None,
+    precomputed_audit: RoomInventoryAudit | None = None,
+    user_corrections: str = "",
+) -> RoomAnalysisResponse:
+    """2-Stage Vision Pipeline with optional Human-in-the-Loop Pass 1 audit & 2D floorplan."""
+    rooms_list = available_rooms or ["ห้องนอน", "ห้องทำงาน", "ห้องนั่งเล่น", "ห้องครัว", "ห้องเก็บของ"]
+    clean_purpose = (room_purpose or "ห้องเก็บของ / อเนกประสงค์").strip()
+    clean_permanent = (permanent_items or "").strip()
+    clean_dims = (room_dimensions or "").strip()
+    clean_corr = (user_corrections or "").strip()
+    mode_norm = "deep" if (analysis_mode or "").strip().lower() == "deep" else "standard"
+
+    if not settings.gemini_api_key:
+        audit = precomputed_audit or audit_room_with_vision_ai(
+            images_bytes, angle_labels, clean_purpose, clean_permanent, clean_dims, floorplan_bytes, mode_norm
+        )[0]
+        mock_gear = [
+            RecommendedGearAI(
+                name="กล่องเก็บของพลาสติกใส 45-50 ลิตร มีฝาล็อก",
+                quantity=4,
+                size_hint="52 × 36 × 29 ซม.",
+                reason="ใส่ของชิ้นกลาง-ใหญ่และซ้อนแนวตั้งได้ มองเห็นของข้างในโดยไม่ต้องเปิด",
+                estimated_price_thb=269,
+                search_query="กล่องเก็บของพลาสติกใส 50 ลิตร ฝาล็อก",
+            ),
+            RecommendedGearAI(
+                name="ชั้นวางของเหล็กอเนกประสงค์ 4 ชั้น",
+                quantity=1,
+                size_hint="80 × 40 × 150 ซม.",
+                reason="เพิ่มพื้นที่จัดเก็บแนวตั้งในโซนผนังว่างโดยไม่บังเฟอร์นิเจอร์เดิม",
+                estimated_price_thb=890,
+                search_query="ชั้นวางของเหล็ก 4 ชั้น 80x40x150",
+            ),
+        ]
+        mock_phase2 = [
+            RecommendedGearAI(
+                name="กล่องผ้าจัดระเบียบพับได้มีป้ายชื่อ (เซ็ต 3 ใบ)",
+                quantity=1,
+                size_hint="35 × 25 × 20 ซม.",
+                reason="เฟส 2: เก็บของจุกจิกและเสื้อผ้า/ผ้าสำรองบนชั้นวางให้ดูเรียบร้อย",
+                estimated_price_thb=350,
+                search_query="กล่องผ้าจัดระเบียบพับได้มีฝาปิด",
+            ),
+        ]
+        enriched, total = _attach_store_links_and_total(mock_gear)
+        enriched_p2, total_p2 = _attach_store_links_and_total(mock_phase2)
+        return RoomAnalysisResponse(
+            model_used="mock-local-dev",
+            budget_thb=budget_thb,
+            room_style=room_style,
+            room_purpose=clean_purpose,
+            permanent_items=clean_permanent,
+            analysis_mode=mode_norm,
+            estimated_total_thb=total,
+            phase2_total_thb=total_p2,
+            budget_sufficiency_note=(
+                f"โหมดทดสอบ: งบ {budget_thb:,} บาทครอบคลุมการเคลียร์พื้นที่หลัก (~70% ของห้อง) "
+                f"ส่วนเฟส 2 อีก ~{total_p2:,} บาทช่วยเก็บรายละเอียดส่วนที่เหลือ"
+            ),
+            clutter_score=76,
+            summary=f"โหมดทดสอบ ({clean_purpose} • งบ {budget_thb:,} บาท): พบของสะสม {len(audit.zones)} โซนหลัก แนะนำเพิ่มชั้นวางแนวตั้งและกล่องใสซ้อนกัน",
+            steps=[
+                "แยกของที่ไม่ได้ใช้/ทิ้งออกก่อนเพื่อลดปริมาณของลง 20%",
+                "ตั้งชั้นวางของเหล็กในจุดผนังว่าง โดยเว้นเฟอร์นิเจอร์เดิมที่ห้ามย้ายไว้ตามตำแหน่งเดิม",
+                "จัดของลงกล่องใสมีฝาล็อก 50 ลิตร 4 ใบ พร้อมติด QR Code รหัสกล่อง",
+            ],
+            inventory_zones=audit.zones,
+            extracted_items=[
+                ExtractedItem(
+                    name="สายชาร์จและอุปกรณ์สำนักงาน (โหมดทดสอบ)",
+                    category="อุปกรณ์อิเล็กทรอนิกส์และสายไฟ",
+                    suggested_room=clean_purpose if clean_purpose in rooms_list else rooms_list[0],
+                    suggested_space_method="ม้วนเก็บแยกซองซิปล็อก",
+                    confidence=0.91,
+                )
+            ],
+            recommended_gear=enriched,
+            phase2_gear=enriched_p2,
+        )
+
+    from google import genai
+
+    client = genai.Client(api_key=settings.gemini_api_key)
+    target_model = settings.ai_deep_vision_model if mode_norm == "deep" else settings.ai_vision_model
+    image_parts = _build_room_image_parts(images_bytes, angle_labels, floorplan_bytes, clean_dims)
+
+    if precomputed_audit is not None:
+        audit = precomputed_audit
+    else:
+        audit, _ = audit_room_with_vision_ai(
+            images_bytes, angle_labels, clean_purpose, clean_permanent, clean_dims, floorplan_bytes, mode_norm
+        )
+    audit_json = json.dumps(audit.model_dump(), ensure_ascii=False)
+
+    perm_line = (
+        f"ข้อจำกัด/บริบทเพิ่มเติมที่เจ้าของห้องระบุ: {clean_permanent}"
+        if clean_permanent
+        else "เจ้าของห้องไม่ได้ระบุข้อจำกัดพิเศษ"
+    )
+    dim_line = f"ขนาดห้องโดยประมาณ: {clean_dims}" if clean_dims else ""
+    corr_block = (
+        f"\n*** คำยืนยันและข้อมูลที่เจ้าของห้องแก้ไข/เพิ่มเติมหลังตรวจผล Pass 1 (สำคัญสูงสุด — ให้ยึดถือเป็นข้อเท็จจริงแม้กล้องจะมองไม่เห็น) ***:\n{clean_corr}\n"
+        if clean_corr
+        else ""
+    )
+
+    pass2_prompt = (
+        "คุณคือผู้เชี่ยวชาญจัดระเบียบบ้าน (Pass 2: Capacity-Matched Plan & Gear Sizing)\n"
+        f"เป้าหมายการใช้งานห้องนี้: {clean_purpose}\n"
+        + (f"{dim_line}\n" if dim_line else "")
+        + f"{perm_line}\n"
+        f"งบประมาณที่ตั้งไว้: {budget_thb} บาท • สไตล์ที่ต้องการ: '{room_style}'\n\n"
+        f"ผลการสำรวจปริมาณของจริงจาก Pass 1:\n{audit_json}\n"
+        f"{corr_block}\n"
+        "งานของคุณคือวางแผนจัดเก็บให้ครบทุกโซน (รวมถึงโซน/เฟอร์นิเจอร์ที่เจ้าของห้องระบุเพิ่มเติมว่าถูกบังในภาพ) โดย:\n"
+        "1) clutter_score (0-100) และ summary: สรุปภาพรวมปัญหาของห้องและแนวทางหลักสำหรับห้องประเภทนี้ (1-2 ประโยค)\n"
+        "2) steps: แผนจัดห้อง 4-6 ขั้นตอนเรียงลำดับ เชื่อมโยงข้ามมุมและระบุชื่อโซนชัดเจนว่าย้ายของจากโซนไหนไปเก็บโซนไหน "
+        "โดยห้ามแนะนำให้วางชั้นใหม่ทับหรือบังเฟอร์นิเจอร์ถาวรหรือเฟอร์นิเจอร์ที่ซ่อนอยู่ด้านหลัง\n"
+        f"3) extracted_items: รายการกลุ่มสิ่งของสำคัญที่พบใน Pass 1 เพื่อให้เจ้าของห้องติ๊กจดลงแอป (แนะนำ 8-15 รายการ ให้ครอบคลุมของส่วนใหญ่ในห้อง) โดยเลือก suggested_room จาก {rooms_list}\n"
+        "4) recommended_gear (เฟส 1 — ซื้อทันทีตามงบ): เลือกอุปกรณ์จัดเก็บ 3-8 รายการที่มีจำนวนชิ้น (quantity) สอดคล้องกับปริมาณของจริงใน Pass 1 และคำยืนยันเพิ่มเติม "
+        f"(เช่น ถ้ามีของหลายกองหรือมีโต๊ะซ่อนด้านหลังให้เผื่อกล่องให้พอจริง ไม่ใช่แค่ 1 ใบ) โดยคุมราคารวมเฟส 1 ไม่เกินงบ {budget_thb} บาท\n"
+        "5) phase2_gear (เฟส 2 — ตัวเลือกเสริมถ้าของล้นงบ): หากงบเฟส 1 ยังเก็บของจาก Pass 1 ได้ไม่หมดทั้งห้อง ให้ระบุอุปกรณ์ที่ควรซื้อเพิ่มในเฟส 2 (0-4 รายการ) "
+        "แต่ถ้างบเฟส 1 เพียงพอเก็บหมดแล้วให้ใส่ []\n"
+        "6) budget_sufficiency_note: ประเมินตรงไปตรงมา 1-2 ประโยคว่างบนี้เก็บของได้กี่เปอร์เซ็นต์ของห้อง และควรจัดโซนไหนก่อน\n"
+        "ตอบเป็น JSON ภาษาไทยเท่านั้น พร้อม size_hint และ search_query สั้นกระชับ"
+    )
+    pass2_raw, used_model = _call_vision_with_fallback(client, target_model, image_parts + [pass2_prompt], RoomAnalysisAIOutput, 0.2)
+    parsed = RoomAnalysisAIOutput.model_validate(json.loads(pass2_raw or "{}"))
+    enriched, total = _attach_store_links_and_total(parsed.recommended_gear)
+    enriched_p2, total_p2 = _attach_store_links_and_total(parsed.phase2_gear)
+    return RoomAnalysisResponse(
+        model_used=used_model,
+        budget_thb=budget_thb,
+        room_style=room_style,
+        room_purpose=clean_purpose,
+        permanent_items=clean_permanent,
+        analysis_mode=mode_norm,
+        estimated_total_thb=total,
+        phase2_total_thb=total_p2,
+        budget_sufficiency_note=parsed.budget_sufficiency_note,
+        clutter_score=parsed.clutter_score,
+        summary=parsed.summary,
+        steps=parsed.steps,
+        inventory_zones=audit.zones,
+        extracted_items=parsed.extracted_items,
+        recommended_gear=enriched,
+        phase2_gear=enriched_p2,
+    )
+
+
+def generate_room_makeover_image(
+    before_images_bytes: bytes | list[bytes],
+    steps: list[str],
+    gear_names: list[str] | None = None,
+    room_style: str = "มินิมอล สบายตา",
+    target_index: int = 0,
+    angle_labels: list[str] | None = None,
+    room_purpose: str = "ห้องเก็บของ / อเนกประสงค์",
+    permanent_items: str = "",
+    room_dimensions: str = "",
+    user_corrections: str = "",
+    floorplan_bytes: bytes | None = None,
+) -> tuple[bytes | None, str, str]:
+    """Generates a realistic After visualization for the selected angle using all room angles as spatial context."""
+    if not settings.gemini_api_key:
+        return (
+            None,
+            "mock-local-dev",
+            "กรุณาใส่ GEMINI_API_KEY ในไฟล์ .env เพื่อสร้างภาพจำลอง Before / After ด้วย AI",
+        )
+
+    from google import genai
+    from google.genai import types
+
+    images_list = [before_images_bytes] if isinstance(before_images_bytes, (bytes, bytearray)) else list(before_images_bytes)
+    safe_idx = max(0, min(target_index, len(images_list) - 1))
+    labels = angle_labels or [f"มุมที่ {i + 1}" for i in range(len(images_list))]
+    target_label = labels[safe_idx] if safe_idx < len(labels) else f"มุมที่ {safe_idx + 1}"
+
+    client = genai.Client(api_key=settings.gemini_api_key)
+    steps_text = "; ".join(steps[:5]) if steps else "จัดเก็บของที่รกให้ลงกล่องและชั้นวางอย่างเป็นระเบียบ"
+    gear_text = (
+        ", ".join(gear_names[:6])
+        if gear_names
+        else "clean storage boxes, drawer trays, and organizers"
+    )
+
+    contents: list[Any] = [
+        f"TARGET ANGLE TO EDIT ({target_label}): Edit THIS exact photo below to produce the 'After' image:"
+    ]
+    contents.append(types.Part.from_bytes(data=images_list[safe_idx], mime_type="image/jpeg"))
+
+    if len(images_list) > 1:
+        contents.append(
+            "ADDITIONAL ROOM ANGLES (for spatial context ONLY — do NOT output these camera angles; "
+            "use them to understand the room's full layout, furniture, and available spaces across angles):"
+        )
+        for idx, img_b in enumerate(images_list):
+            if idx == safe_idx:
+                continue
+            lbl = labels[idx] if idx < len(labels) else f"มุมที่ {idx + 1}"
+            contents.append(f"Context photo ({lbl}):")
+            contents.append(types.Part.from_bytes(data=img_b, mime_type="image/jpeg"))
+    if floorplan_bytes:
+        contents.append("2D TOP-DOWN FLOORPLAN (for spatial depth & hidden furniture positions ONLY — do NOT output a floorplan):")
+        contents.append(types.Part.from_bytes(data=floorplan_bytes, mime_type="image/jpeg"))
+
+    prompt = (
+        f"Create a realistic 'After' organization makeover of the TARGET ANGLE TO EDIT ({target_label}) photo. "
+        "CRITICAL: Keep the EXACT same camera angle, room structure, walls, windows, doors, floor tiles, lighting, "
+        "and main furniture in the exact same positions as the TARGET photo. Do NOT renovate or replace walls/furniture. "
+        "Use the spatial context from all provided angles to organize clutter logically and place these storage items "
+        f"in practical spots visible in the target angle: {gear_text}. "
+        "STRICT CAMERA LOCK: Preserve the EXACT aspect ratio, orientation (landscape vs portrait), and camera viewpoint of the TARGET ANGLE photo; never rotate the camera toward another wall. "
+        f"Room purpose: '{room_purpose}'. "
+        + (f"Room dimensions: {room_dimensions}. " if room_dimensions.strip() else "")
+        + (f"MUST KEEP these permanent/hidden items/furniture in their real depth positions (do not push foreground furniture flush against the back wall if a table/item exists behind it): {permanent_items}. " if permanent_items.strip() else "")
+        + (f"Owner's verified spatial corrections (MUST RESPECT): {user_corrections}. " if user_corrections.strip() else "")
+        + f"Style: '{room_style}'. Cross-angle organizing plan: {steps_text}. "
+        "Do NOT draw any text, numbers, arrows, or labels onto the photo itself. "
+        "Photorealistic, natural lighting, achievable in real life."
+    )
+    contents.append(prompt)
+
+    try:
+        resp = client.models.generate_content(
+            model=settings.ai_image_model,
+            contents=contents,
+            config=types.GenerateContentConfig(
+                response_modalities=["IMAGE", "TEXT"],
+            ),
+        )
+    except Exception as exc:
+        return (
+            None,
+            settings.ai_image_model,
+            f"โมเดลสร้างภาพ ({settings.ai_image_model}) ยังไม่พร้อมใช้งานบนคีย์นี้ ({exc}). "
+            "คุณสามารถเปลี่ยนชื่อโมเดลได้ใน .env ที่ตัวแปร AI_IMAGE_MODEL",
+        )
+
+    for cand in getattr(resp, "candidates", None) or []:
+        content = getattr(cand, "content", None)
+        for part in getattr(content, "parts", None) or []:
+            inline = getattr(part, "inline_data", None)
+            if inline and getattr(inline, "data", None):
+                return inline.data, settings.ai_image_model, "สร้างภาพจำลองแนวทางจัดเก็บเรียบร้อยแล้ว"
+
+    return (
+        None,
+        settings.ai_image_model,
+        "โมเดลไม่ได้ส่งกลับไฟล์ภาพในรอบนี้ กรุณาลองใหม่อีกครั้งหรือตรวจสอบ AI_IMAGE_MODEL ใน .env",
+    )
+
+
+def locate_gear_on_after_image(
+    after_image_bytes: bytes,
+    gear_names: list[str],
+) -> list[GearPin]:
+    """Uses fast Vision AI to pinpoint (x_pct, y_pct) coordinates for each recommended gear item on the After photo."""
+    if not gear_names or not settings.gemini_api_key:
+        return []
+
+    from google import genai
+    from google.genai import types
+
+    numbered = "\n".join(f"{i + 1}. {name}" for i, name in enumerate(gear_names[:6]))
+    prompt = (
+        "ดูภาพห้อง 'After' หลังจัดเก็บนี้ แล้วระบุตำแหน่งที่วางของอุปกรณ์จัดเก็บแต่ละชิ้นด้านล่าง "
+        "โดยให้คืนค่าเป็น JSON Array ตามลำดับ index (1, 2, 3, ...):\n"
+        f"{numbered}\n\n"
+        "คำอธิบายฟิลด์:\n"
+        "- index: หมายเลขลำดับของอุปกรณ์ (1..N)\n"
+        "- name: ชื่ออุปกรณ์ตามรายการด้านบน\n"
+        "- x_pct: ตำแหน่งแนวนอนเป็นเปอร์เซ็นต์จากขอบซ้ายของตัวภาพ (5 ถึง 95)\n"
+        "- y_pct: ตำแหน่งแนวตั้งเป็นเปอร์เซ็นต์จากขอบบนของตัวภาพ (5 ถึง 95)\n"
+        "- placement_note: คำอธิบายสั้นๆ ภาษาไทยว่าวางไว้ตรงไหน (เช่น 'วางใต้โต๊ะด้านขวา', 'วางบนโต๊ะมุมซ้าย', 'วางบนชั้นวางหนังสือชั้นล่าง')\n"
+        "ให้ปักหมุดตรงกึ่งกลางของอุปกรณ์ชิ้นนั้นที่ปรากฏอยู่ในภาพ After จริงๆ"
+    )
+
+    try:
+        client = genai.Client(api_key=settings.gemini_api_key)
+        resp = client.models.generate_content(
+            model=settings.ai_vision_model,
+            contents=[
+                types.Part.from_bytes(data=after_image_bytes, mime_type="image/jpeg"),
+                prompt,
+            ],
+            config=types.GenerateContentConfig(
+                response_mime_type="application/json",
+                response_schema=list[GearPin],
+                temperature=0.1,
+            ),
+        )
+        return [GearPin.model_validate(item) for item in json.loads(resp.text or "[]")]
+    except Exception:
+        return []
+
+
+def suggest_item_placement(
+    item_name: str = "",
+    image_bytes: bytes | None = None,
+    available_rooms: list[str] | None = None,
+    existing_spots: list[dict[str, Any]] | None = None,
+) -> PlacementAdviceResponse:
+    """Phase 3 Smart Placement Advisor: suggests the best existing box/spot in the house for a new item."""
+    rooms_list = available_rooms or ["ห้องนอน", "ห้องทำงาน", "ห้องนั่งเล่น", "ห้องครัว", "ห้องเก็บของ"]
+    spots = existing_spots or []
+
+    if not settings.gemini_api_key:
+        first_spot = spots[0] if spots else {"room": rooms_list[0], "spot": "ลิ้นชักโต๊ะ ชั้น 2", "box_code": "A-01"}
+        return PlacementAdviceResponse(
+            model_used="mock-local-dev",
+            detected_item_name=item_name.strip() or "สิ่งของชิ้นใหม่ (โหมดทดสอบ)",
+            category="ของใช้ทั่วไป",
+            recommended_room=first_spot["room"],
+            recommended_spot=first_spot["spot"],
+            recommended_box_code=first_spot.get("box_code", ""),
+            is_existing_box=bool(first_spot.get("box_code")),
+            reason=f"โหมดทดสอบ: แนะนำเก็บรวมไว้ที่ {first_spot['room']} › {first_spot['spot']} เพื่อให้หาง่ายเป็นหมวดหมู่เดียว",
+            space_tip="วางแนวตั้งหรือใส่ซองซิปล็อกก่อนเก็บลงกล่อง",
+            alternatives=[
+                PlacementAlternative(
+                    room=rooms_list[-1],
+                    spot="ชั้นวางสำรอง",
+                    box_code="",
+                    reason="ทางเลือกสำรองหากกล่องหลักเต็มแล้ว",
+                )
+            ],
+        )
+
+    from google import genai
+    from google.genai import types
+
+    client = genai.Client(api_key=settings.gemini_api_key)
+    spots_json = json.dumps(spots[:25], ensure_ascii=False)
+    item_hint = f"ผู้ใช้ระบุชื่อสิ่งของว่า: '{item_name.strip()}'" if item_name.strip() else "ผู้ใช้แนบภาพสิ่งของใหม่มาให้วิเคราะห์"
+    prompt = (
+        f"คุณคือผู้ช่วยจัดระเบียบบ้านอัจฉริยะ (Smart Placement Advisor) {item_hint}\n"
+        f"รายชื่อห้องที่มีในบ้าน: {rooms_list}\n"
+        f"รายการกล่องและจุดเก็บที่มีอยู่จริงในบ้านตอนนี้ (JSON): {spots_json}\n\n"
+        "งานของคุณ: วิเคราะห์ว่าสิ่งของชิ้นนี้ควรเก็บไว้ที่ไหนดีที่สุดในบ้าน โดย:\n"
+        "1) ถ้ามีกล่องหรือจุดเก็บเดิมในรายการด้านบนที่เก็บของประเภทเดียวกันหรือใช้งานร่วมกันอยู่แล้ว ให้แนะนำจุดเดิมนั้นและระบุ is_existing_box=true พร้อม recommended_box_code ตรงตามที่มีอยู่\n"
+        "2) ถ้ายังไม่มีกล่องที่เหมาะ ให้เลือกห้องจากรายชื่อห้องที่มี แนะนำจุดเก็บที่เหมาะสม (is_existing_box=false) และเสนอชื่อจุดเก็บที่ชัดเจน\n"
+        "3) ให้เหตุผลภาษาไทยที่สั้นกระชับ ชัดเจน และเสนอทางเลือกสำรอง 1-2 จุดใน alternatives\n"
+        "ตอบเป็น JSON ภาษาไทยเท่านั้น"
+    )
+    contents: list[Any] = []
+    if image_bytes:
+        contents.append(types.Part.from_bytes(data=image_bytes, mime_type="image/jpeg"))
+    contents.append(prompt)
+
+    resp = client.models.generate_content(
+        model=settings.ai_vision_model,
+        contents=contents,
+        config=types.GenerateContentConfig(
+            response_mime_type="application/json",
+            response_schema=PlacementAdviceAI,
+            temperature=0.2,
+        ),
+    )
+    parsed = PlacementAdviceAI.model_validate(json.loads(resp.text or "{}"))
+    return PlacementAdviceResponse(model_used=settings.ai_vision_model, **parsed.model_dump())
+
+
+def semantic_search_items(
+    query: str,
+    catalog_items: list[dict[str, Any]],
+) -> SemanticSearchResult:
+    """Phase 3 Semantic Search: understands natural-language Thai queries and matches against household inventory."""
+    clean_q = query.strip()
+    if not clean_q or not catalog_items:
+        return SemanticSearchResult(model_used="none", matches=[])
+
+    if not settings.gemini_api_key:
+        tokens = [t.lower() for t in clean_q.split() if len(t) >= 2]
+        matches: list[SemanticMatch] = []
+        for it in catalog_items:
+            hay = f"{it.get('name','')} {it.get('category','')} {it.get('room','')} {it.get('spot','')} {it.get('code','')} {it.get('tip','')}".lower()
+            hit = sum(1 for t in tokens if t in hay)
+            if hit > 0:
+                matches.append(
+                    SemanticMatch(
+                        id=it["id"],
+                        relevance_score=min(1.0, 0.5 + 0.2 * hit),
+                        match_reason="โหมดทดสอบ: พบคำใกล้เคียงในชื่อหรือหมวดหมู่ของสิ่งของ",
+                    )
+                )
+        matches.sort(key=lambda m: m.relevance_score, reverse=True)
+        return SemanticSearchResult(model_used="mock-local-dev", matches=matches[:10])
+
+    from google import genai
+    from google.genai import types
+
+    compact_catalog = [
+        {
+            "id": it["id"],
+            "name": it.get("name", ""),
+            "category": it.get("category", ""),
+            "room": it.get("room", ""),
+            "spot": it.get("spot", ""),
+            "code": it.get("code", ""),
+        }
+        for it in catalog_items[:250]
+    ]
+    prompt = (
+        f"ผู้ใช้กำลังค้นหาสิ่งของในบ้านด้วยคำค้นภาษาธรรมชาติว่า: \"{clean_q}\"\n"
+        f"รายการสิ่งของทั้งหมดในบ้าน (JSON): {json.dumps(compact_catalog, ensure_ascii=False)}\n\n"
+        "ให้เลือกรายการที่เกี่ยวข้องตามความหมาย การใช้งานจริง คำพ้องความหมาย หรือสถานการณ์การใช้งาน "
+        "(เช่น ค้นหา 'หัวแปลงปลั๊กไปญี่ปุ่น' ให้จับคู่กับ 'อแดปเตอร์/สายชาร์จ' หรือค้นหา 'ทำกับข้าว' ให้จับคู่กับ 'กระทะ/เครื่องครัว') "
+        "คืนค่าเป็น JSON Array เฉพาะรายการที่เกี่ยวข้องจริง (สูงสุด 10 รายการ เรียงจากเกี่ยวข้องมากไปน้อย) "
+        "โดยใส่ id ให้ตรงกับในรายการเป๊ะๆ พร้อม relevance_score (0.3-1.0) และ match_reason ภาษาไทยสั้นๆ 1 ประโยค "
+        "หากไม่มีรายการใดเกี่ยวข้องเลยให้คืนค่า []"
+    )
+    client = genai.Client(api_key=settings.gemini_api_key)
+    resp = client.models.generate_content(
+        model=settings.ai_vision_model,
+        contents=[prompt],
+        config=types.GenerateContentConfig(
+            response_mime_type="application/json",
+            response_schema=list[SemanticMatch],
+            temperature=0.1,
+        ),
+    )
+    parsed = [SemanticMatch.model_validate(m) for m in json.loads(resp.text or "[]")]
+    parsed.sort(key=lambda m: m.relevance_score, reverse=True)
+    return SemanticSearchResult(model_used=settings.ai_vision_model, matches=parsed[:10])
