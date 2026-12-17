@@ -632,7 +632,7 @@
         <h3>🗺️ วาดผังห้องมุมบน (2D Floorplan)</h3>
         <button class="btn btn-ghost btn-sm" onclick="closeModal('modal-floorplan')">ปิด</button>
       </div>
-      <div style="font-size:12px; color:var(--muted); margin-bottom:8px;">เลือกป้ายแล้วแตะวางบนผัง สามารถ <b>ลากย้ายตำแหน่ง</b> หรือ <b>แตะชิ้นที่เลือกซ้ำ / กดปุ่มสลับแนว</b> เพื่อหมุนแนวนอน-แนวตั้งได้ตามจริง</div>
+      <div style="font-size:12px; color:var(--muted); margin-bottom:8px;">เลือกป้ายแล้วแตะวางบนผัง <b>ลากเพื่อย้าย</b>, <b>ลากจุดสีฟ้ามุมขวาล่าง</b> เพื่อยืด-หดขนาดอิสระ, หรือ <b>แตะชิ้นเดิมซ้ำ</b> เพื่อหมุน 90°</div>
       <div class="fp-toolbar" id="fp-toolbar">
         <button type="button" class="fp-tool-btn active" data-tool="draw" onclick="setFpTool('draw', this)">✏️ วาดเส้น</button>
         <button type="button" class="fp-tool-btn" data-tool="select" onclick="setFpTool('select', this)">✋ ย้าย/หมุน</button>
@@ -647,10 +647,11 @@
         <button type="button" class="fp-tool-btn" id="fp-add-custom-btn" style="border-style:dashed;" onclick="addCustomFpTag()">➕ เพิ่มป้ายเอง</button>
       </div>
       <div class="fp-ctrl-bar">
+        <button type="button" class="fp-ctrl-btn accent" id="fp-shape-btn" onclick="cycleFpShape()">▭ รูปทรง: ผืนผ้า</button>
         <button type="button" class="fp-ctrl-btn accent" id="fp-orient-btn" onclick="toggleFpOrientation()">↔️ แนววาง: แนวนอน</button>
         <button type="button" class="fp-ctrl-btn" id="fp-size-btn" onclick="cycleFpSize()">📏 ขนาด: ปกติ</button>
-        <button type="button" class="fp-ctrl-btn" id="fp-rot-sel-btn" onclick="rotateSelectedFpItem()" disabled>🔄 หมุนชิ้นที่เลือก 90°</button>
-        <button type="button" class="fp-ctrl-btn" id="fp-del-sel-btn" onclick="deleteSelectedFpItem()" disabled>✖️ ลบชิ้นที่เลือก</button>
+        <button type="button" class="fp-ctrl-btn" id="fp-rot-sel-btn" onclick="rotateSelectedFpItem()" disabled>🔄 หมุน 90°</button>
+        <button type="button" class="fp-ctrl-btn" id="fp-del-sel-btn" onclick="deleteSelectedFpItem()" disabled>✖️ ลบ</button>
       </div>
       <div class="fp-canvas-wrap">
         <canvas id="fp-canvas" width="600" height="400"></canvas>
@@ -1761,6 +1762,7 @@
     let floorplanFile = null;
     let pendingAuditObj = null;
     let fpTool = 'draw';
+    let fpShape = 'rect'; // 'rect' | 'square' | 'circle' | 'oval'
     let fpVertical = false;
     let fpSize = 'M'; // 'S' | 'M' | 'L'
     let fpDrawing = false;
@@ -1769,6 +1771,7 @@
     let fpItems = [];
     let fpSelectedId = null;
     let fpDraggingId = null;
+    let fpResizingId = null;
     let fpDragOffset = { x: 0, y: 0 };
     let fpPointerDownPos = null;
     let fpDraggedMoved = false;
@@ -1776,14 +1779,36 @@
     let fpInitialized = false;
 
     const FP_SIZES = {
-      S: { label: 'เล็ก', long: 84, short: 32, font: 12 },
-      M: { label: 'ปกติ', long: 116, short: 38, font: 14 },
-      L: { label: 'ใหญ่', long: 158, short: 48, font: 15 }
+      S: { label: 'เล็ก', long: 84, short: 32, sq: 48, font: 12 },
+      M: { label: 'ปกติ', long: 116, short: 38, sq: 68, font: 13 },
+      L: { label: 'ใหญ่', long: 158, short: 48, sq: 96, font: 15 }
     };
+
+    const FP_SHAPES = {
+      rect:   { label: '▭ ผืนผ้า' },
+      square: { label: '◻️ จัตุรัส' },
+      circle: { label: '⚪ วงกลม' },
+      oval:   { label: '⬭ วงรี' }
+    };
+
+    function computeDefaultDims(shape, sizeKey, vertical) {
+      const cfg = FP_SIZES[sizeKey || 'M'] || FP_SIZES.M;
+      if (shape === 'square' || shape === 'circle') {
+        return { w: cfg.sq, h: cfg.sq };
+      }
+      if (shape === 'oval') {
+        return vertical ? { w: cfg.short + 14, h: cfg.long } : { w: cfg.long, h: cfg.short + 14 };
+      }
+      return vertical ? { w: cfg.short, h: cfg.long } : { w: cfg.long, h: cfg.short };
+    }
 
     function getFpItemDims(item) {
       const cfg = FP_SIZES[item.size || 'M'] || FP_SIZES.M;
-      return item.vertical ? { w: cfg.short, h: cfg.long, font: cfg.font } : { w: cfg.long, h: cfg.short, font: cfg.font };
+      if (typeof item.w === 'number' && typeof item.h === 'number') {
+        return { w: item.w, h: item.h, font: cfg.font };
+      }
+      const d = computeDefaultDims(item.shape || 'rect', item.size || 'M', !!item.vertical);
+      return { w: d.w, h: d.h, font: cfg.font };
     }
 
     function getFpItemColors(label) {
@@ -1832,10 +1857,14 @@
     }
 
     function updateFpControlBar() {
+      const shapeBtn = document.getElementById('fp-shape-btn');
       const orientBtn = document.getElementById('fp-orient-btn');
       const sizeBtn = document.getElementById('fp-size-btn');
       const rotBtn = document.getElementById('fp-rot-sel-btn');
       const delBtn = document.getElementById('fp-del-sel-btn');
+      if (shapeBtn) {
+        shapeBtn.textContent = `รูปทรง: ${(FP_SHAPES[fpShape] || FP_SHAPES.rect).label}`;
+      }
       if (orientBtn) {
         orientBtn.textContent = fpVertical ? '↕️ แนววาง: แนวตั้ง' : '↔️ แนววาง: แนวนอน';
       }
@@ -1863,6 +1892,11 @@
       ctx.strokeRect(24, 24, w - 48, h - 48);
     }
 
+    function getResizeHandlePos(item) {
+      const { w, h } = getFpItemDims(item);
+      return { x: item.x + w / 2 + 4, y: item.y + h / 2 + 4 };
+    }
+
     function renderFpCanvas(showSelection = true) {
       const canvas = document.getElementById('fp-canvas');
       if (!canvas) return;
@@ -1882,43 +1916,82 @@
         ctx.stroke();
       }
 
-      // Draw placed items (horizontal or vertical)
+      // Draw placed items with shape support
       for (const item of fpItems) {
+        const shape = item.shape || 'rect';
         const { w, h, font } = getFpItemDims(item);
         const col = getFpItemColors(item.label);
         ctx.save();
         ctx.fillStyle = col.fill;
         ctx.strokeStyle = col.stroke;
         ctx.lineWidth = 2;
-        ctx.fillRect(item.x - w / 2, item.y - h / 2, w, h);
-        ctx.strokeRect(item.x - w / 2, item.y - h / 2, w, h);
 
+        if (shape === 'circle' || shape === 'oval') {
+          ctx.beginPath();
+          ctx.ellipse(item.x, item.y, Math.max(8, w / 2), Math.max(8, h / 2), 0, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+        } else {
+          ctx.fillRect(item.x - w / 2, item.y - h / 2, w, h);
+          ctx.strokeRect(item.x - w / 2, item.y - h / 2, w, h);
+        }
+
+        // Text orientation: rotate only when clearly tall (vertical) rectangle/oval
+        const rotateText = (shape === 'rect' || shape === 'oval') && h > w * 1.15;
+        ctx.translate(item.x, item.y);
+        if (rotateText) ctx.rotate(-Math.PI / 2);
+        ctx.fillStyle = '#0f172a';
+        ctx.font = `bold ${font}px sans-serif`;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        const maxTextW = Math.max(18, (rotateText ? h : w) - 12);
+        ctx.fillText(item.label, 0, 0, maxTextW);
+        ctx.restore();
+
+        // Selection frame & bottom-right resize handle
         if (showSelection && item.id === fpSelectedId) {
+          ctx.save();
           ctx.strokeStyle = '#2563eb';
           ctx.lineWidth = 2;
           ctx.setLineDash([5, 3]);
           ctx.strokeRect(item.x - w / 2 - 4, item.y - h / 2 - 4, w + 8, h + 8);
           ctx.setLineDash([]);
+          const hp = getResizeHandlePos(item);
+          ctx.fillStyle = '#2563eb';
+          ctx.strokeStyle = '#ffffff';
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.arc(hp.x, hp.y, 7, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+          ctx.restore();
         }
-
-        ctx.translate(item.x, item.y);
-        if (item.vertical) ctx.rotate(-Math.PI / 2);
-        ctx.fillStyle = '#0f172a';
-        ctx.font = `bold ${font}px sans-serif`;
-        ctx.textAlign = 'center';
-        ctx.textBaseline = 'middle';
-        ctx.fillText(item.label, 0, 0, (item.vertical ? h : w) - 10);
-        ctx.restore();
       }
       updateFpControlBar();
+    }
+
+    function hitTestResizeHandle(pos) {
+      if (!fpSelectedId) return null;
+      const sel = fpItems.find(it => it.id === fpSelectedId);
+      if (!sel) return null;
+      const hp = getResizeHandlePos(sel);
+      if (Math.hypot(pos.x - hp.x, pos.y - hp.y) <= 13) return sel;
+      return null;
     }
 
     function hitTestFpItem(pos) {
       for (let i = fpItems.length - 1; i >= 0; i--) {
         const it = fpItems[i];
         const { w, h } = getFpItemDims(it);
-        if (pos.x >= it.x - w / 2 && pos.x <= it.x + w / 2 && pos.y >= it.y - h / 2 && pos.y <= it.y + h / 2) {
-          return it;
+        const shape = it.shape || 'rect';
+        if (shape === 'circle' || shape === 'oval') {
+          const dx = (pos.x - it.x) / Math.max(1, w / 2);
+          const dy = (pos.y - it.y) / Math.max(1, h / 2);
+          if (dx * dx + dy * dy <= 1.08) return it;
+        } else {
+          if (pos.x >= it.x - w / 2 && pos.x <= it.x + w / 2 && pos.y >= it.y - h / 2 && pos.y <= it.y + h / 2) {
+            return it;
+          }
         }
       }
       return null;
@@ -1959,13 +2032,20 @@
           return;
         }
 
+        // Check resize handle first
+        const handleHit = hitTestResizeHandle(pos);
+        if (handleHit) {
+          fpResizingId = handleHit.id;
+          return;
+        }
+
         const hit = hitTestFpItem(pos);
         if (hit) {
           fpDraggingId = hit.id;
           fpDragOffset = { x: pos.x - hit.x, y: pos.y - hit.y };
-          // If tapping already-selected item without dragging, we'll rotate on end()
           canvas.dataset.wasSelected = (fpSelectedId === hit.id) ? '1' : '0';
           fpSelectedId = hit.id;
+          fpShape = hit.shape || 'rect';
           fpVertical = !!hit.vertical;
           fpSize = hit.size || 'M';
           renderFpCanvas(true);
@@ -1979,11 +2059,15 @@
         }
 
         // Place new furniture/structure item on empty space
+        const d = computeDefaultDims(fpShape, fpSize, fpVertical);
         const newItem = {
           id: 'fp_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
           label: fpTool,
+          shape: fpShape,
           x: Math.max(20, Math.min(canvas.width - 20, pos.x)),
           y: Math.max(20, Math.min(canvas.height - 20, pos.y)),
+          w: d.w,
+          h: d.h,
           vertical: fpVertical,
           size: fpSize
         };
@@ -1997,11 +2081,29 @@
       };
 
       const move = (e) => {
-        if (!fpDrawing && !fpDraggingId) return;
+        if (!fpDrawing && !fpDraggingId && !fpResizingId) return;
         e.preventDefault();
         const pos = getPos(e);
         if (fpDrawing && fpCurrentStroke) {
           fpCurrentStroke.push(pos);
+          renderFpCanvas(true);
+          return;
+        }
+        if (fpResizingId) {
+          const item = fpItems.find(it => it.id === fpResizingId);
+          if (!item) return;
+          fpDraggedMoved = true;
+          let nw = Math.max(28, Math.min(canvas.width - 20, Math.abs(pos.x - item.x) * 2));
+          let nh = Math.max(28, Math.min(canvas.height - 20, Math.abs(pos.y - item.y) * 2));
+          if (item.shape === 'square' || item.shape === 'circle') {
+            const side = Math.max(28, Math.min(Math.max(nw, nh), 260));
+            nw = side;
+            nh = side;
+          }
+          item.w = Math.round(nw);
+          item.h = Math.round(nh);
+          item.vertical = item.h > item.w * 1.15;
+          fpVertical = item.vertical;
           renderFpCanvas(true);
           return;
         }
@@ -2025,15 +2127,23 @@
           renderFpCanvas(true);
           return;
         }
+        if (fpResizingId) {
+          fpResizingId = null;
+          if (fpDraggedMoved) pushFpSnapshot();
+          renderFpCanvas(true);
+          return;
+        }
         if (fpDraggingId) {
           const id = fpDraggingId;
           fpDraggingId = null;
           if (fpDraggedMoved) {
             pushFpSnapshot();
           } else if (canvas.dataset.wasSelected === '1') {
-            // Tap on already-selected item => rotate 90 deg
             const item = fpItems.find(it => it.id === id);
             if (item) {
+              const d = getFpItemDims(item);
+              item.w = d.h;
+              item.h = d.w;
               item.vertical = !item.vertical;
               fpVertical = item.vertical;
               pushFpSnapshot();
@@ -2064,6 +2174,20 @@
       if (btn) btn.classList.add('active');
       const canvas = document.getElementById('fp-canvas');
       if (canvas) canvas.style.cursor = (tool === 'draw') ? 'crosshair' : (tool === 'select' ? 'move' : 'copy');
+    }
+
+    function cycleFpShape() {
+      const order = ['rect', 'square', 'circle', 'oval'];
+      fpShape = order[(order.indexOf(fpShape) + 1) % order.length];
+      const sel = fpItems.find(it => it.id === fpSelectedId);
+      if (sel) {
+        sel.shape = fpShape;
+        const d = computeDefaultDims(fpShape, sel.size || fpSize, !!sel.vertical);
+        sel.w = d.w;
+        sel.h = d.h;
+        pushFpSnapshot();
+      }
+      renderFpCanvas(true);
     }
 
     const FP_CUSTOM_STORAGE_KEY = 'ai_smarthome_fp_custom_tags';
@@ -2137,6 +2261,9 @@
       fpVertical = !fpVertical;
       const sel = fpItems.find(it => it.id === fpSelectedId);
       if (sel) {
+        const d = getFpItemDims(sel);
+        sel.w = d.h;
+        sel.h = d.w;
         sel.vertical = fpVertical;
         pushFpSnapshot();
       }
@@ -2149,6 +2276,9 @@
       const sel = fpItems.find(it => it.id === fpSelectedId);
       if (sel) {
         sel.size = fpSize;
+        const d = computeDefaultDims(sel.shape || 'rect', fpSize, !!sel.vertical);
+        sel.w = d.w;
+        sel.h = d.h;
         pushFpSnapshot();
       }
       renderFpCanvas(true);
@@ -2157,6 +2287,9 @@
     function rotateSelectedFpItem() {
       const sel = fpItems.find(it => it.id === fpSelectedId);
       if (!sel) return;
+      const d = getFpItemDims(sel);
+      sel.w = d.h;
+      sel.h = d.w;
       sel.vertical = !sel.vertical;
       fpVertical = sel.vertical;
       pushFpSnapshot();
