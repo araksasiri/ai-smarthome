@@ -204,9 +204,14 @@
     .dim-inputs input { width:78px; padding:7px 9px; font-size:13px; }
     .fp-preview-wrap { display:none; align-items:center; gap:10px; margin-top:10px; padding-top:10px; border-top:1px dashed var(--border); }
     .fp-preview-wrap img { width:110px; height:76px; object-fit:cover; border-radius:8px; border:1px solid var(--border); background:#fff; }
-    .fp-toolbar { display:flex; flex-wrap:wrap; gap:6px; margin-bottom:10px; }
-    .fp-tool-btn { border:1px solid var(--border); background:#fff; color:var(--ink); border-radius:999px; padding:5px 10px; font-size:12px; font-weight:600; cursor:pointer; }
+    .fp-toolbar { display:flex; flex-wrap:wrap; gap:6px; margin-bottom:8px; }
+    .fp-tool-btn { display:inline-flex; align-items:center; gap:5px; border:1px solid var(--border); background:#fff; color:var(--ink); border-radius:999px; padding:5px 10px; font-size:12px; font-weight:600; cursor:pointer; }
     .fp-tool-btn.active { background:var(--brand); color:#fff; border-color:var(--brand); }
+    .fp-tool-btn svg { width:14px; height:14px; flex-shrink:0; }
+    .fp-ctrl-bar { display:flex; flex-wrap:wrap; align-items:center; gap:6px; margin-bottom:10px; padding:7px 10px; background:#f8fafc; border:1px solid var(--border); border-radius:10px; }
+    .fp-ctrl-btn { border:1px solid var(--border); background:#fff; color:var(--ink); border-radius:8px; padding:4px 10px; font-size:12px; font-weight:600; cursor:pointer; }
+    .fp-ctrl-btn:disabled { opacity:0.45; cursor:not-allowed; }
+    .fp-ctrl-btn.accent { background:#ecfdf5; border-color:#10b981; color:#047857; }
     .fp-canvas-wrap { border:1px solid var(--border); border-radius:12px; overflow:hidden; background:#fff; touch-action:none; }
     .fp-canvas-wrap canvas { width:100%; height:auto; display:block; cursor:crosshair; }
     .audit-review-box { display:none; margin-top:18px; padding:16px; border:1.5px solid #0ea5e9; border-radius:14px; background:#f0f9ff; }
@@ -620,20 +625,30 @@
 
   <!-- MODAL: 2D TOP-DOWN FLOORPLAN SKETCH PAD -->
   <div class="modal-bg" id="modal-floorplan" onclick="if(event.target===this) closeModal('modal-floorplan')">
-    <div class="modal" style="max-width:640px;">
+    <div class="modal" style="max-width:660px;">
       <div class="modal-head">
         <h3>🗺️ วาดผังห้องมุมบน (2D Floorplan)</h3>
         <button class="btn btn-ghost btn-sm" onclick="closeModal('modal-floorplan')">ปิด</button>
       </div>
-      <div style="font-size:12px; color:var(--muted); margin-bottom:8px;">ลากนิ้ว/เมาส์วาดเส้นขอบห้อง หรือเลือกป้ายเฟอร์นิเจอร์ด้านล่างแล้วแตะลงบนผังเพื่อวางตำแหน่ง (รวมถึงของที่ถูกบัง)</div>
+      <div style="font-size:12px; color:var(--muted); margin-bottom:8px;">เลือกป้ายแล้วแตะวางบนผัง สามารถ <b>ลากย้ายตำแหน่ง</b> หรือ <b>แตะชิ้นที่เลือกซ้ำ / กดปุ่มสลับแนว</b> เพื่อหมุนแนวนอน-แนวตั้งได้ตามจริง</div>
       <div class="fp-toolbar" id="fp-toolbar">
         <button type="button" class="fp-tool-btn active" data-tool="draw" onclick="setFpTool('draw', this)">✏️ วาดเส้น</button>
+        <button type="button" class="fp-tool-btn" data-tool="select" onclick="setFpTool('select', this)">✋ ย้าย/หมุน</button>
         <button type="button" class="fp-tool-btn" data-tool="ประตู" onclick="setFpTool('ประตู', this)">🚪 ประตู</button>
-        <button type="button" class="fp-tool-btn" data-tool="ม้านั่ง" onclick="setFpTool('ม้านั่ง', this)">🛋️ ม้านั่ง</button>
-        <button type="button" class="fp-tool-btn" data-tool="โต๊ะ (ถูกบัง)" onclick="setFpTool('โต๊ะ (ถูกบัง)', this)">🪑 โต๊ะ (ถูกบัง)</button>
-        <button type="button" class="fp-tool-btn" data-tool="ตู้เดิม" onclick="setFpTool('ตู้เดิม', this)">🗄️ ตู้เดิม</button>
-        <button type="button" class="fp-tool-btn" data-tool="กองของ" onclick="setFpTool('กองของ', this)">📦 กองของ</button>
         <button type="button" class="fp-tool-btn" data-tool="หน้าต่าง" onclick="setFpTool('หน้าต่าง', this)">🪟 หน้าต่าง</button>
+        <button type="button" class="fp-tool-btn" data-tool="โต๊ะ" onclick="setFpTool('โต๊ะ', this)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="6" width="18" height="4" rx="1"/><line x1="6" y1="10" x2="6" y2="19"/><line x1="18" y1="10" x2="18" y2="19"/></svg> โต๊ะ</button>
+        <button type="button" class="fp-tool-btn" data-tool="ตู้ / ชั้นวาง" onclick="setFpTool('ตู้ / ชั้นวาง', this)">🗄️ ตู้ / ชั้นวาง</button>
+        <button type="button" class="fp-tool-btn" data-tool="โซฟา / ม้านั่ง" onclick="setFpTool('โซฟา / ม้านั่ง', this)">🛋️ โซฟา / ม้านั่ง</button>
+        <button type="button" class="fp-tool-btn" data-tool="เตียง" onclick="setFpTool('เตียง', this)">🛏️ เตียง</button>
+        <button type="button" class="fp-tool-btn" data-tool="เก้าอี้" onclick="setFpTool('เก้าอี้', this)">🪑 เก้าอี้</button>
+        <button type="button" class="fp-tool-btn" data-tool="กองของ" onclick="setFpTool('กองของ', this)">📦 กองของ</button>
+        <button type="button" class="fp-tool-btn" data-tool="__custom__" onclick="pickCustomFpTool(this)">🏷️ พิมพ์ชื่อเอง</button>
+      </div>
+      <div class="fp-ctrl-bar">
+        <button type="button" class="fp-ctrl-btn accent" id="fp-orient-btn" onclick="toggleFpOrientation()">↔️ แนววาง: แนวนอน</button>
+        <button type="button" class="fp-ctrl-btn" id="fp-size-btn" onclick="cycleFpSize()">📏 ขนาด: ปกติ</button>
+        <button type="button" class="fp-ctrl-btn" id="fp-rot-sel-btn" onclick="rotateSelectedFpItem()" disabled>🔄 หมุนชิ้นที่เลือก 90°</button>
+        <button type="button" class="fp-ctrl-btn" id="fp-del-sel-btn" onclick="deleteSelectedFpItem()" disabled>✖️ ลบชิ้นที่เลือก</button>
       </div>
       <div class="fp-canvas-wrap">
         <canvas id="fp-canvas" width="600" height="400"></canvas>
@@ -1744,9 +1759,36 @@
     let floorplanFile = null;
     let pendingAuditObj = null;
     let fpTool = 'draw';
+    let fpVertical = false;
+    let fpSize = 'M'; // 'S' | 'M' | 'L'
     let fpDrawing = false;
+    let fpCurrentStroke = null;
+    let fpStrokes = [];
+    let fpItems = [];
+    let fpSelectedId = null;
+    let fpDraggingId = null;
+    let fpDragOffset = { x: 0, y: 0 };
+    let fpPointerDownPos = null;
+    let fpDraggedMoved = false;
     let fpHistory = [];
     let fpInitialized = false;
+
+    const FP_SIZES = {
+      S: { label: 'เล็ก', long: 84, short: 32, font: 12 },
+      M: { label: 'ปกติ', long: 116, short: 38, font: 14 },
+      L: { label: 'ใหญ่', long: 158, short: 48, font: 15 }
+    };
+
+    function getFpItemDims(item) {
+      const cfg = FP_SIZES[item.size || 'M'] || FP_SIZES.M;
+      return item.vertical ? { w: cfg.short, h: cfg.long, font: cfg.font } : { w: cfg.long, h: cfg.short, font: cfg.font };
+    }
+
+    function getFpItemColors(label) {
+      if (label === 'ประตู' || label === 'หน้าต่าง') return { fill: '#dcfce7', stroke: '#15803d' };
+      if (label === 'กองของ') return { fill: '#fef3c7', stroke: '#d97706' };
+      return { fill: '#e0f2fe', stroke: '#0369a1' };
+    }
 
     function getRoomDimensionsText() {
       const w = (document.getElementById('room-dim-w')?.value || '').trim();
@@ -1782,6 +1824,27 @@
       setFloorplanPreview(null);
     }
 
+    function pushFpSnapshot() {
+      fpHistory.push(JSON.stringify({ items: fpItems, strokes: fpStrokes }));
+      if (fpHistory.length > 40) fpHistory.shift();
+    }
+
+    function updateFpControlBar() {
+      const orientBtn = document.getElementById('fp-orient-btn');
+      const sizeBtn = document.getElementById('fp-size-btn');
+      const rotBtn = document.getElementById('fp-rot-sel-btn');
+      const delBtn = document.getElementById('fp-del-sel-btn');
+      if (orientBtn) {
+        orientBtn.textContent = fpVertical ? '↕️ แนววาง: แนวตั้ง' : '↔️ แนววาง: แนวนอน';
+      }
+      if (sizeBtn) {
+        sizeBtn.textContent = `📏 ขนาด: ${(FP_SIZES[fpSize] || FP_SIZES.M).label}`;
+      }
+      const hasSel = !!fpItems.find(it => it.id === fpSelectedId);
+      if (rotBtn) rotBtn.disabled = !hasSel;
+      if (delBtn) delBtn.disabled = !hasSel;
+    }
+
     function drawFpBackground(ctx, w, h) {
       ctx.fillStyle = '#ffffff';
       ctx.fillRect(0, 0, w, h);
@@ -1798,17 +1861,81 @@
       ctx.strokeRect(24, 24, w - 48, h - 48);
     }
 
+    function renderFpCanvas(showSelection = true) {
+      const canvas = document.getElementById('fp-canvas');
+      if (!canvas) return;
+      const ctx = canvas.getContext('2d');
+      drawFpBackground(ctx, canvas.width, canvas.height);
+
+      // Draw freehand strokes
+      ctx.strokeStyle = '#0f172a';
+      ctx.lineWidth = 3;
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+      for (const stroke of fpStrokes) {
+        if (!stroke || stroke.length < 2) continue;
+        ctx.beginPath();
+        ctx.moveTo(stroke[0].x, stroke[0].y);
+        for (let i = 1; i < stroke.length; i++) ctx.lineTo(stroke[i].x, stroke[i].y);
+        ctx.stroke();
+      }
+
+      // Draw placed items (horizontal or vertical)
+      for (const item of fpItems) {
+        const { w, h, font } = getFpItemDims(item);
+        const col = getFpItemColors(item.label);
+        ctx.save();
+        ctx.fillStyle = col.fill;
+        ctx.strokeStyle = col.stroke;
+        ctx.lineWidth = 2;
+        ctx.fillRect(item.x - w / 2, item.y - h / 2, w, h);
+        ctx.strokeRect(item.x - w / 2, item.y - h / 2, w, h);
+
+        if (showSelection && item.id === fpSelectedId) {
+          ctx.strokeStyle = '#2563eb';
+          ctx.lineWidth = 2;
+          ctx.setLineDash([5, 3]);
+          ctx.strokeRect(item.x - w / 2 - 4, item.y - h / 2 - 4, w + 8, h + 8);
+          ctx.setLineDash([]);
+        }
+
+        ctx.translate(item.x, item.y);
+        if (item.vertical) ctx.rotate(-Math.PI / 2);
+        ctx.fillStyle = '#0f172a';
+        ctx.font = `bold ${font}px sans-serif`;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(item.label, 0, 0, (item.vertical ? h : w) - 10);
+        ctx.restore();
+      }
+      updateFpControlBar();
+    }
+
+    function hitTestFpItem(pos) {
+      for (let i = fpItems.length - 1; i >= 0; i--) {
+        const it = fpItems[i];
+        const { w, h } = getFpItemDims(it);
+        if (pos.x >= it.x - w / 2 && pos.x <= it.x + w / 2 && pos.y >= it.y - h / 2 && pos.y <= it.y + h / 2) {
+          return it;
+        }
+      }
+      return null;
+    }
+
     function initFpCanvas() {
       if (fpInitialized) return;
       fpInitialized = true;
       const canvas = document.getElementById('fp-canvas');
-      const ctx = canvas.getContext('2d');
-      drawFpBackground(ctx, canvas.width, canvas.height);
-      fpHistory = [canvas.toDataURL()];
+      fpStrokes = [];
+      fpItems = [];
+      fpSelectedId = null;
+      fpHistory = [];
+      pushFpSnapshot();
+      renderFpCanvas(true);
 
       const getPos = (e) => {
         const rect = canvas.getBoundingClientRect();
-        const pt = e.touches ? e.touches[0] : e;
+        const pt = e.touches && e.touches.length ? e.touches[0] : (e.changedTouches && e.changedTouches.length ? e.changedTouches[0] : e);
         return {
           x: (pt.clientX - rect.left) * (canvas.width / rect.width),
           y: (pt.clientY - rect.top) * (canvas.height / rect.height)
@@ -1818,42 +1945,100 @@
       const start = (e) => {
         e.preventDefault();
         const pos = getPos(e);
-        if (fpTool !== 'draw') {
-          const isHidden = fpTool.includes('ถูกบัง');
-          ctx.fillStyle = isHidden ? '#fef3c7' : '#dcfce7';
-          ctx.strokeStyle = isHidden ? '#d97706' : '#15803d';
-          ctx.lineWidth = 2;
-          const bw = 116, bh = 38;
-          ctx.fillRect(pos.x - bw / 2, pos.y - bh / 2, bw, bh);
-          ctx.strokeRect(pos.x - bw / 2, pos.y - bh / 2, bw, bh);
-          ctx.fillStyle = '#0f172a';
-          ctx.font = 'bold 14px sans-serif';
-          ctx.textAlign = 'center';
-          ctx.textBaseline = 'middle';
-          ctx.fillText(fpTool, pos.x, pos.y);
-          fpHistory.push(canvas.toDataURL());
+        fpPointerDownPos = pos;
+        fpDraggedMoved = false;
+
+        if (fpTool === 'draw') {
+          fpSelectedId = null;
+          fpDrawing = true;
+          fpCurrentStroke = [pos];
+          fpStrokes.push(fpCurrentStroke);
+          renderFpCanvas(true);
           return;
         }
-        fpDrawing = true;
-        ctx.strokeStyle = '#0f172a';
-        ctx.lineWidth = 3;
-        ctx.lineCap = 'round';
-        ctx.beginPath();
-        ctx.moveTo(pos.x, pos.y);
+
+        const hit = hitTestFpItem(pos);
+        if (hit) {
+          fpDraggingId = hit.id;
+          fpDragOffset = { x: pos.x - hit.x, y: pos.y - hit.y };
+          // If tapping already-selected item without dragging, we'll rotate on end()
+          canvas.dataset.wasSelected = (fpSelectedId === hit.id) ? '1' : '0';
+          fpSelectedId = hit.id;
+          fpVertical = !!hit.vertical;
+          fpSize = hit.size || 'M';
+          renderFpCanvas(true);
+          return;
+        }
+
+        if (fpTool === 'select') {
+          fpSelectedId = null;
+          renderFpCanvas(true);
+          return;
+        }
+
+        // Place new furniture/structure item on empty space
+        const newItem = {
+          id: 'fp_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+          label: fpTool,
+          x: Math.max(20, Math.min(canvas.width - 20, pos.x)),
+          y: Math.max(20, Math.min(canvas.height - 20, pos.y)),
+          vertical: fpVertical,
+          size: fpSize
+        };
+        fpItems.push(newItem);
+        fpSelectedId = newItem.id;
+        fpDraggingId = newItem.id;
+        fpDragOffset = { x: 0, y: 0 };
+        canvas.dataset.wasSelected = '0';
+        pushFpSnapshot();
+        renderFpCanvas(true);
       };
 
       const move = (e) => {
-        if (!fpDrawing) return;
+        if (!fpDrawing && !fpDraggingId) return;
         e.preventDefault();
         const pos = getPos(e);
-        ctx.lineTo(pos.x, pos.y);
-        ctx.stroke();
+        if (fpDrawing && fpCurrentStroke) {
+          fpCurrentStroke.push(pos);
+          renderFpCanvas(true);
+          return;
+        }
+        if (fpDraggingId) {
+          const item = fpItems.find(it => it.id === fpDraggingId);
+          if (!item) return;
+          if (fpPointerDownPos && Math.hypot(pos.x - fpPointerDownPos.x, pos.y - fpPointerDownPos.y) > 5) {
+            fpDraggedMoved = true;
+          }
+          item.x = Math.max(16, Math.min(canvas.width - 16, pos.x - fpDragOffset.x));
+          item.y = Math.max(16, Math.min(canvas.height - 16, pos.y - fpDragOffset.y));
+          renderFpCanvas(true);
+        }
       };
 
       const end = () => {
-        if (!fpDrawing) return;
-        fpDrawing = false;
-        fpHistory.push(canvas.toDataURL());
+        if (fpDrawing) {
+          fpDrawing = false;
+          fpCurrentStroke = null;
+          pushFpSnapshot();
+          renderFpCanvas(true);
+          return;
+        }
+        if (fpDraggingId) {
+          const id = fpDraggingId;
+          fpDraggingId = null;
+          if (fpDraggedMoved) {
+            pushFpSnapshot();
+          } else if (canvas.dataset.wasSelected === '1') {
+            // Tap on already-selected item => rotate 90 deg
+            const item = fpItems.find(it => it.id === id);
+            if (item) {
+              item.vertical = !item.vertical;
+              fpVertical = item.vertical;
+              pushFpSnapshot();
+            }
+          }
+          renderFpCanvas(true);
+        }
       };
 
       canvas.addEventListener('mousedown', start);
@@ -1867,34 +2052,90 @@
     function openFloorplanModal() {
       initFpCanvas();
       document.getElementById('modal-floorplan').classList.add('open');
+      renderFpCanvas(true);
     }
 
     function setFpTool(tool, btn) {
       fpTool = tool;
       document.querySelectorAll('#fp-toolbar .fp-tool-btn').forEach(b => b.classList.remove('active'));
       if (btn) btn.classList.add('active');
+      const canvas = document.getElementById('fp-canvas');
+      if (canvas) canvas.style.cursor = (tool === 'draw') ? 'crosshair' : (tool === 'select' ? 'move' : 'copy');
+    }
+
+    function pickCustomFpTool(btn) {
+      const name = prompt('พิมพ์ชื่อเฟอร์นิเจอร์หรือจุดที่ต้องการวาง (เช่น ทีวี, ตู้เย็น, แอร์, เสา):', '');
+      if (!name || !name.trim()) return;
+      const clean = name.trim().slice(0, 18);
+      btn.textContent = '🏷️ ' + clean;
+      setFpTool(clean, btn);
+    }
+
+    function toggleFpOrientation() {
+      fpVertical = !fpVertical;
+      const sel = fpItems.find(it => it.id === fpSelectedId);
+      if (sel) {
+        sel.vertical = fpVertical;
+        pushFpSnapshot();
+      }
+      renderFpCanvas(true);
+    }
+
+    function cycleFpSize() {
+      const order = ['S', 'M', 'L'];
+      fpSize = order[(order.indexOf(fpSize) + 1) % order.length];
+      const sel = fpItems.find(it => it.id === fpSelectedId);
+      if (sel) {
+        sel.size = fpSize;
+        pushFpSnapshot();
+      }
+      renderFpCanvas(true);
+    }
+
+    function rotateSelectedFpItem() {
+      const sel = fpItems.find(it => it.id === fpSelectedId);
+      if (!sel) return;
+      sel.vertical = !sel.vertical;
+      fpVertical = sel.vertical;
+      pushFpSnapshot();
+      renderFpCanvas(true);
+    }
+
+    function deleteSelectedFpItem() {
+      if (!fpSelectedId) return;
+      fpItems = fpItems.filter(it => it.id !== fpSelectedId);
+      fpSelectedId = null;
+      pushFpSnapshot();
+      renderFpCanvas(true);
     }
 
     function undoFpCanvas() {
       if (fpHistory.length <= 1) return;
       fpHistory.pop();
-      const canvas = document.getElementById('fp-canvas');
-      const ctx = canvas.getContext('2d');
-      const img = new Image();
-      img.onload = () => { ctx.clearRect(0, 0, canvas.width, canvas.height); ctx.drawImage(img, 0, 0); };
-      img.src = fpHistory[fpHistory.length - 1];
+      try {
+        const prev = JSON.parse(fpHistory[fpHistory.length - 1]);
+        fpItems = prev.items || [];
+        fpStrokes = prev.strokes || [];
+        fpSelectedId = null;
+        renderFpCanvas(true);
+      } catch (e) {}
     }
 
     function clearFpCanvas() {
-      const canvas = document.getElementById('fp-canvas');
-      const ctx = canvas.getContext('2d');
-      drawFpBackground(ctx, canvas.width, canvas.height);
-      fpHistory = [canvas.toDataURL()];
+      fpItems = [];
+      fpStrokes = [];
+      fpSelectedId = null;
+      fpHistory = [];
+      pushFpSnapshot();
+      renderFpCanvas(true);
     }
 
     function saveFloorplanSketch() {
       const canvas = document.getElementById('fp-canvas');
+      // Render clean without blue selection border before exporting
+      renderFpCanvas(false);
       canvas.toBlob(blob => {
+        renderFpCanvas(true);
         if (!blob) return;
         const file = new File([blob], 'room_floorplan_2d.jpg', { type: 'image/jpeg' });
         setFloorplanPreview(file);
