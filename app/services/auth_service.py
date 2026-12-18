@@ -670,8 +670,25 @@ class AuthService:
         if "@" not in clean_email:
             raise ValueError("กรุณากรอกอีเมลให้ถูกต้อง")
         if self.use_supabase:
-            anon = self._get_anon_client()
-            anon.auth.reset_password_for_email(clean_email, {"redirect_to": redirect_to})
+            import urllib.parse
+            import urllib.request
+
+            base_url = settings.supabase_url.rstrip("/")
+            api_key = settings.supabase_anon_key or settings.supabase_service_role_key
+            q = urllib.parse.urlencode({"redirect_to": redirect_to})
+            url = f"{base_url}/auth/v1/recover?{q}"
+            payload = json.dumps({"email": clean_email}).encode("utf-8")
+            req = urllib.request.Request(
+                url,
+                data=payload,
+                method="POST",
+                headers={
+                    "apikey": api_key,
+                    "Content-Type": "application/json",
+                },
+            )
+            with urllib.request.urlopen(req, timeout=15) as resp:
+                resp.read()
             return
         raise ValueError("โหมดทดสอบในเครื่อง (Local JSON) ไม่รองรับการส่งอีเมลรีเซ็ตรหัสผ่าน")
 

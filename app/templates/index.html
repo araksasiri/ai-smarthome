@@ -3327,12 +3327,13 @@
     // Boot sequence + Auth Gate + Auto-open Box Peek if opened via QR Deep-Link (?box=CODE)
     async function bootApp() {
       await loadStatus();
-      // Handle Supabase password recovery redirect (#access_token=...&refresh_token=...&type=recovery)
-      if (window.location.hash && window.location.hash.includes('access_token=')) {
+      // Handle Supabase password recovery redirect (#access_token=...&type=recovery or #error=...)
+      if (window.location.hash) {
         const hashParams = new URLSearchParams(window.location.hash.slice(1));
         const recAccess = hashParams.get('access_token') || '';
         const recRefresh = hashParams.get('refresh_token') || '';
         const recType = hashParams.get('type') || '';
+        const recErr = hashParams.get('error_description') || hashParams.get('error') || '';
         if (recAccess) {
           setAuthTokens(recAccess, recRefresh);
           history.replaceState(null, '', window.location.pathname + window.location.search);
@@ -3340,6 +3341,15 @@
             document.getElementById('modal-reset-password').classList.add('open');
             return;
           }
+        } else if (recErr) {
+          history.replaceState(null, '', window.location.pathname + window.location.search);
+          openAuthModal('login');
+          const errBox = document.getElementById('auth-error');
+          if (errBox) {
+            errBox.textContent = 'ลิงก์รีเซ็ตรหัสผ่านหมดอายุหรือถูกใช้งานไปแล้ว กรุณากด "ลืมรหัสผ่าน?" เพื่อขอลิงก์ใหม่อีกครั้งครับ';
+            errBox.style.display = 'block';
+          }
+          return;
         }
       }
       if (!getAccessToken()) {
