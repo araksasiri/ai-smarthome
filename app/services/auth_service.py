@@ -665,4 +665,29 @@ class AuthService:
             return (True, False)
         return (True, _verify_history_pin_hash(clean, stored))
 
+    def send_password_reset_email(self, email: str, redirect_to: str) -> None:
+        clean_email = (email or "").strip().lower()
+        if "@" not in clean_email:
+            raise ValueError("กรุณากรอกอีเมลให้ถูกต้อง")
+        if self.use_supabase:
+            anon = self._get_anon_client()
+            anon.auth.reset_password_for_email(clean_email, {"redirect_to": redirect_to})
+            return
+        raise ValueError("โหมดทดสอบในเครื่อง (Local JSON) ไม่รองรับการส่งอีเมลรีเซ็ตรหัสผ่าน")
+
+    def change_password(self, ctx: AuthContext, new_password: str) -> None:
+        if not new_password or len(new_password) < 6:
+            raise ValueError("รหัสผ่านใหม่ต้องมีอย่างน้อย 6 ตัวอักษร")
+        if self.use_supabase:
+            store._client.auth.admin.update_user_by_id(ctx.user_id, {"password": new_password})
+            return
+        data = self._read_local_auth()
+        for u in data.get("users", []):
+            if u.get("id") == ctx.user_id:
+                salt = secrets.token_hex(8)
+                pw_hash = hashlib.sha256(f"{salt}:{new_password}".encode("utf-8")).hexdigest()
+                u["password_hash"] = f"{salt}:{pw_hash}"
+                break
+        self._write_local_auth(data)
+
 auth_service = AuthService()

@@ -138,6 +138,14 @@ class HistoryPinBody(BaseModel):
     pin: str = ""
 
 
+class ForgotPasswordBody(BaseModel):
+    email: str
+
+
+class ChangePasswordBody(BaseModel):
+    new_password: str
+
+
 @app.post("/api/auth/register")
 @limiter.limit("10/hour")
 def api_auth_register(request: Request, body: RegisterBody):
@@ -171,6 +179,37 @@ def api_auth_refresh(body: RefreshBody):
         return auth_service.refresh(body.refresh_token)
     except ValueError as err:
         raise HTTPException(status_code=401, detail=str(err)) from err
+
+
+@app.post("/api/auth/forgot-password")
+@limiter.limit("5/hour")
+def api_auth_forgot_password(request: Request, body: ForgotPasswordBody):
+    clean_email = (body.email or "").strip().lower()
+    if "@" not in clean_email:
+        raise HTTPException(status_code=400, detail="กรุณากรอกอีเมลให้ถูกต้อง")
+    redirect_to = (settings.public_base_url or str(request.base_url)).rstrip("/") + "/"
+    try:
+        auth_service.send_password_reset_email(clean_email, redirect_to)
+    except ValueError as err:
+        raise HTTPException(status_code=400, detail=str(err)) from err
+    except Exception:
+        # Avoid leaking whether an email exists or transient SMTP detail
+        pass
+    return {
+        "ok": True,
+        "message": "หากอีเมลนี้มีอยู่ในระบบ ระบบได้ส่งลิงก์ตั้งรหัสผ่านใหม่ไปให้แล้ว กรุณาตรวจกล่องจดหมาย (รวมถึงโฟลเดอร์ Spam/Junk)",
+    }
+
+
+@app.post("/api/auth/change-password")
+def api_auth_change_password(body: ChangePasswordBody, ctx: AuthContext = Depends(require_auth)):
+    try:
+        auth_service.change_password(ctx, body.new_password)
+        return {"ok": True}
+    except ValueError as err:
+        raise HTTPException(status_code=400, detail=str(err)) from err
+    except Exception as err:
+        raise HTTPException(status_code=500, detail=f"เปลี่ยนรหัสผ่านไม่สำเร็จ: {err}") from err
 
 
 @app.get("/api/auth/me")

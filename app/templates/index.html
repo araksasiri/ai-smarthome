@@ -750,7 +750,22 @@
         </div>
         <div id="auth-error" class="warn-box" style="display:none; margin-bottom:12px;"></div>
         <button type="submit" class="btn btn-primary" id="auth-submit-btn" style="width:100%;">เข้าสู่ระบบ</button>
+        <div id="auth-forgot-link-wrap" style="text-align:center; margin-top:10px;">
+          <button type="button" class="btn btn-ghost btn-sm" onclick="toggleForgotPasswordBox(true)" style="font-size:12px; color:var(--brand);">🔑 ลืมรหัสผ่าน?</button>
+        </div>
       </form>
+      <div id="auth-forgot-box" style="display:none;">
+        <div style="font-size:13px; color:var(--muted); margin-bottom:10px;">กรอกอีเมลที่สมัครไว้ ระบบจะส่งลิงก์สำหรับตั้งรหัสผ่านใหม่ไปให้ทางอีเมล</div>
+        <form onsubmit="submitForgotPassword(event)">
+          <div class="field">
+            <label>อีเมลของคุณ</label>
+            <input class="input" id="forgot-email-input" type="email" required placeholder="name@example.com" autocomplete="email">
+          </div>
+          <div id="forgot-msg-box" style="display:none; font-size:12px; padding:10px 12px; border-radius:10px; margin-bottom:10px;"></div>
+          <button type="submit" class="btn btn-primary" id="forgot-submit-btn" style="width:100%;">📧 ส่งลิงก์ตั้งรหัสผ่านใหม่</button>
+          <button type="button" class="btn btn-ghost btn-sm" onclick="toggleForgotPasswordBox(false)" style="width:100%; margin-top:8px;">← กลับไปหน้าเข้าสู่ระบบ</button>
+        </form>
+      </div>
     </div>
   </div>
 
@@ -806,6 +821,17 @@
         </div>
       </div>
 
+      <div style="border-top:1px solid var(--line); padding-top:12px; margin-bottom:14px;">
+        <div style="font-size:13px; font-weight:700; margin-bottom:6px;">🔑 เปลี่ยนรหัสผ่านบัญชีนี้</div>
+        <div style="display:flex; flex-direction:column; gap:6px;">
+          <input class="input" id="fam-new-pw" type="password" minlength="6" placeholder="รหัสผ่านใหม่ (อย่างน้อย 6 ตัวอักษร)" autocomplete="new-password">
+          <div style="display:flex; gap:6px;">
+            <input class="input" id="fam-new-pw2" type="password" minlength="6" placeholder="ยืนยันรหัสผ่านใหม่" autocomplete="new-password" style="flex:1;">
+            <button type="button" class="btn btn-outline btn-sm" onclick="changeMyPassword()" style="white-space:nowrap;">บันทึกรหัสผ่าน</button>
+          </div>
+        </div>
+      </div>
+
       <div style="display:flex; justify-content:flex-end;">
         <button type="button" class="btn btn-danger btn-sm" onclick="logoutAuth()">ออกจากระบบ</button>
       </div>
@@ -824,6 +850,28 @@
         <input class="input" id="unlock-history-pin-input" type="password" inputmode="numeric" maxlength="6" placeholder="กรอก PIN 4–6 หลัก" style="text-align:center; font-size:18px; letter-spacing:4px; margin-bottom:10px;" required>
         <div id="unlock-history-pin-err" class="warn-box" style="display:none; margin-bottom:10px;"></div>
         <button type="submit" class="btn btn-primary" style="width:100%;">🔓 ปลดล็อกและเปิดดู</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: SET NEW PASSWORD AFTER EMAIL RECOVERY LINK -->
+  <div class="modal-bg" id="modal-reset-password">
+    <div class="modal" style="max-width:380px;">
+      <div class="modal-head">
+        <h3>🔑 ตั้งรหัสผ่านใหม่</h3>
+      </div>
+      <div style="font-size:13px; color:var(--muted); margin-bottom:12px;">กรุณากำหนดรหัสผ่านใหม่สำหรับบัญชีของคุณ (อย่างน้อย 6 ตัวอักษร)</div>
+      <form onsubmit="submitRecoveryNewPassword(event)">
+        <div class="field">
+          <label>รหัสผ่านใหม่</label>
+          <input class="input" id="recovery-pw1" type="password" required minlength="6" placeholder="••••••••" autocomplete="new-password">
+        </div>
+        <div class="field">
+          <label>ยืนยันรหัสผ่านใหม่</label>
+          <input class="input" id="recovery-pw2" type="password" required minlength="6" placeholder="••••••••" autocomplete="new-password">
+        </div>
+        <div id="recovery-pw-err" class="warn-box" style="display:none; margin-bottom:10px;"></div>
+        <button type="submit" class="btn btn-primary" id="recovery-pw-btn" style="width:100%;">บันทึกรหัสผ่านใหม่และเข้าใช้งาน</button>
       </form>
     </div>
   </div>
@@ -938,12 +986,128 @@
     function switchAuthMode(mode) {
       authMode = mode;
       const isReg = mode === 'register';
+      toggleForgotPasswordBox(false);
       document.getElementById('auth-modal-title').textContent = isReg ? '✨ สมัครสมาชิกบ้านของฉัน' : '🔐 เข้าสู่ระบบบ้านของฉัน';
       document.getElementById('auth-tab-login').className = isReg ? 'btn btn-outline btn-sm' : 'btn btn-primary btn-sm';
       document.getElementById('auth-tab-register').className = isReg ? 'btn btn-primary btn-sm' : 'btn btn-outline btn-sm';
       document.getElementById('auth-register-extra').style.display = isReg ? 'block' : 'none';
       document.getElementById('auth-submit-btn').textContent = isReg ? 'สมัครสมาชิกและเข้าใช้งาน' : 'เข้าสู่ระบบ';
+      const fw = document.getElementById('auth-forgot-link-wrap');
+      if (fw) fw.style.display = isReg ? 'none' : 'block';
       document.getElementById('auth-error').style.display = 'none';
+    }
+
+    function toggleForgotPasswordBox(show) {
+      const form = document.getElementById('auth-form');
+      const box = document.getElementById('auth-forgot-box');
+      const msg = document.getElementById('forgot-msg-box');
+      if (form) form.style.display = show ? 'none' : 'block';
+      if (box) box.style.display = show ? 'block' : 'none';
+      if (msg) msg.style.display = 'none';
+      if (show) {
+        const curEmail = (document.getElementById('auth-email')?.value || '').trim();
+        const fInp = document.getElementById('forgot-email-input');
+        if (fInp && curEmail) fInp.value = curEmail;
+        setTimeout(() => { if (fInp) fInp.focus(); }, 60);
+      }
+    }
+
+    async function submitForgotPassword(ev) {
+      ev.preventDefault();
+      const inp = document.getElementById('forgot-email-input');
+      const msg = document.getElementById('forgot-msg-box');
+      const btn = document.getElementById('forgot-submit-btn');
+      const email = (inp ? inp.value : '').trim();
+      if (!email) return;
+      btn.disabled = true;
+      btn.textContent = 'กำลังส่งอีเมล...';
+      msg.style.display = 'none';
+      try {
+        const res = await fetch('/api/auth/forgot-password', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ email }),
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.detail || 'ไม่สามารถส่งลิงก์รีเซ็ตรหัสผ่านได้');
+        msg.style.background = '#ecfdf5';
+        msg.style.color = '#065f46';
+        msg.style.border = '1px solid #a7f3d0';
+        msg.textContent = data.message || 'ส่งลิงก์ตั้งรหัสผ่านใหม่ไปที่อีเมลแล้วครับ';
+        msg.style.display = 'block';
+      } catch (err) {
+        msg.style.background = '#fef3c7';
+        msg.style.color = '#92400e';
+        msg.style.border = '1px solid #fde68a';
+        msg.textContent = err.message;
+        msg.style.display = 'block';
+      } finally {
+        btn.disabled = false;
+        btn.textContent = '📧 ส่งลิงก์ตั้งรหัสผ่านใหม่';
+      }
+    }
+
+    async function changeMyPassword() {
+      const p1 = (document.getElementById('fam-new-pw')?.value || '');
+      const p2 = (document.getElementById('fam-new-pw2')?.value || '');
+      if (p1.length < 6) return alert('รหัสผ่านใหม่ต้องมีอย่างน้อย 6 ตัวอักษรครับ');
+      if (p1 !== p2) return alert('รหัสผ่านใหม่ทั้งสองช่องไม่ตรงกันครับ');
+      const res = await authFetch('/api/auth/change-password', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ new_password: p1 }),
+      });
+      const data = await res.json();
+      if (!res.ok) return alert(data.detail || 'เปลี่ยนรหัสผ่านไม่สำเร็จ');
+      document.getElementById('fam-new-pw').value = '';
+      document.getElementById('fam-new-pw2').value = '';
+      showSnack('เปลี่ยนรหัสผ่านเรียบร้อยแล้ว');
+    }
+
+    async function submitRecoveryNewPassword(ev) {
+      ev.preventDefault();
+      const p1 = (document.getElementById('recovery-pw1')?.value || '');
+      const p2 = (document.getElementById('recovery-pw2')?.value || '');
+      const errEl = document.getElementById('recovery-pw-err');
+      const btn = document.getElementById('recovery-pw-btn');
+      errEl.style.display = 'none';
+      if (p1.length < 6) {
+        errEl.textContent = 'รหัสผ่านใหม่ต้องมีอย่างน้อย 6 ตัวอักษร';
+        errEl.style.display = 'block';
+        return;
+      }
+      if (p1 !== p2) {
+        errEl.textContent = 'รหัสผ่านทั้งสองช่องไม่ตรงกัน';
+        errEl.style.display = 'block';
+        return;
+      }
+      btn.disabled = true;
+      btn.textContent = 'กำลังบันทึก...';
+      try {
+        const res = await authFetch('/api/auth/change-password', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ new_password: p1 }),
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.detail || 'ตั้งรหัสผ่านใหม่ไม่สำเร็จ');
+        closeModal('modal-reset-password');
+        showSnack('ตั้งรหัสผ่านใหม่เรียบร้อยแล้ว');
+        const meRes = await authFetch('/api/auth/me');
+        if (meRes.ok) {
+          const me = await meRes.json();
+          currentUser = me.user;
+          currentHousehold = me.household;
+          updateHeaderAuthBtn();
+          await loadPostAuthData();
+        }
+      } catch (err) {
+        errEl.textContent = err.message;
+        errEl.style.display = 'block';
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'บันทึกรหัสผ่านใหม่และเข้าใช้งาน';
+      }
     }
 
     async function submitAuth(e) {
@@ -3163,6 +3327,21 @@
     // Boot sequence + Auth Gate + Auto-open Box Peek if opened via QR Deep-Link (?box=CODE)
     async function bootApp() {
       await loadStatus();
+      // Handle Supabase password recovery redirect (#access_token=...&refresh_token=...&type=recovery)
+      if (window.location.hash && window.location.hash.includes('access_token=')) {
+        const hashParams = new URLSearchParams(window.location.hash.slice(1));
+        const recAccess = hashParams.get('access_token') || '';
+        const recRefresh = hashParams.get('refresh_token') || '';
+        const recType = hashParams.get('type') || '';
+        if (recAccess) {
+          setAuthTokens(recAccess, recRefresh);
+          history.replaceState(null, '', window.location.pathname + window.location.search);
+          if (recType === 'recovery') {
+            document.getElementById('modal-reset-password').classList.add('open');
+            return;
+          }
+        }
+      }
       if (!getAccessToken()) {
         openAuthModal('login');
         return;
