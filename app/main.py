@@ -1,6 +1,6 @@
 import json
 from pathlib import Path
-from fastapi import Depends, FastAPI, File, Form, HTTPException, Request, UploadFile
+from fastapi import Depends, FastAPI, File, Form, Header, HTTPException, Request, UploadFile
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from pydantic import BaseModel
 from fastapi.concurrency import run_in_threadpool
@@ -134,6 +134,10 @@ class JoinHouseholdBody(BaseModel):
     invite_code: str
 
 
+class HistoryPinBody(BaseModel):
+    pin: str = ""
+
+
 @app.post("/api/auth/register")
 @limiter.limit("10/hour")
 def api_auth_register(request: Request, body: RegisterBody):
@@ -179,6 +183,7 @@ def api_auth_me(ctx: AuthContext = Depends(require_auth)):
             "household_name": ctx.household_name,
             "invite_code": ctx.invite_code,
             "role": ctx.role,
+            "history_pin_enabled": bool(auth_service.get_history_pin_hash(ctx.household_id)),
         },
         "members": members,
     }
@@ -201,6 +206,16 @@ def api_household_regen_invite(ctx: AuthContext = Depends(require_auth)):
         return {"invite_code": new_code}
     except ValueError as err:
         raise HTTPException(status_code=403, detail=str(err)) from err
+
+
+@app.post("/api/household/history-pin")
+def api_household_set_history_pin(body: HistoryPinBody, ctx: AuthContext = Depends(require_auth)):
+    try:
+        enabled = auth_service.set_history_pin(ctx, body.pin)
+        return {"history_pin_enabled": enabled}
+    except ValueError as err:
+        code = 403 if "เจ้าของบ้าน" in str(err) else 400
+        raise HTTPException(status_code=code, detail=str(err)) from err
 
 
 @app.get("/api/rooms")
@@ -434,8 +449,33 @@ async def api_suggest_placement(
 
 
 @app.get("/api/room-analyses")
-def api_list_room_analyses(ctx: AuthContext = Depends(require_auth)):
-    return {"analyses": store.list_room_analyses(limit=8, household_id=ctx.household_id)}
+def api_list_room_analyses(
+    x_history_pin: str = Header(default=""),
+    ctx: AuthContext = Depends(require_auth),
+):
+    pin_enabled, is_valid = auth_service.verify_history_pin(ctx.household_id, x_history_pin)
+    if pin_enabled and not x_history_pin.strip():
+        count = store.count_room_analyses(limit=8, household_id=ctx.household_id)
+        return {"locked": True, "pin_enabled": True, "count": count, "analyses": []}
+    if pin_enabled and not is_valid:
+        raise HTTPException(status_code=403, detail="รหัส PIN ไม่ถูกต้อง")
+    analyses = store.list_room_analyses(limit=8, household_id=ctx.household_id)
+    return {"locked": False, "pin_enabled": pin_enabled, "count": len(analyses), "analyses": analyses}
+
+
+@app.delete("/api/room-analyses/{analysis_id}")
+def api_delete_room_analysis(
+    analysis_id: str,
+    x_history_pin: str = Header(default=""),
+    ctx: AuthContext = Depends(require_auth),
+):
+    pin_enabled, is_valid = auth_service.verify_history_pin(ctx.household_id, x_history_pin)
+    if pin_enabled and not is_valid:
+        raise HTTPException(status_code=403, detail="กรุณาใส่รหัส PIN ให้ถูกต้องก่อนลบประวัติ")
+    ok = store.delete_room_analysis(analysis_id, household_id=ctx.household_id)
+    if not ok:
+        raise HTTPException(status_code=404, detail="ไม่พบรายการประวัติที่ต้องการลบ")
+    return {"deleted": True, "id": analysis_id}
 
 
 @app.post("/api/ai/audit-room")

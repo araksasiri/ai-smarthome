@@ -897,4 +897,71 @@ class InventoryStore:
         return results
 
 
+    def count_room_analyses(self, limit: int = 8, household_id: str = "") -> int:
+        if self.use_supabase and self._client is not None:
+            rows = (
+                self._client.table("room_analyses")
+                .select("id,image_paths")
+                .eq("household_id", self._hid(household_id))
+                .order("created_at", desc=True)
+                .limit(limit * 3)
+                .execute()
+                .data
+                or []
+            )
+        else:
+            rows = self._read_json(LOCAL_ANALYSES_FILE, [])
+        filtered = [
+            r for r in rows
+            if isinstance(r.get("image_paths"), dict)
+            and (r["image_paths"].get("after_path") or r["image_paths"].get("makeovers"))
+        ][:limit]
+        return len(filtered)
+
+    def delete_room_analysis(self, analysis_id: str, household_id: str = "") -> bool:
+        if not analysis_id:
+            return False
+        if self.use_supabase and self._client is not None:
+            hid = self._hid(household_id)
+            rows = (
+                self._client.table("room_analyses")
+                .select("id,image_paths")
+                .eq("id", analysis_id)
+                .eq("household_id", hid)
+                .limit(1)
+                .execute()
+                .data
+                or []
+            )
+            if not rows:
+                return False
+            meta = rows[0].get("image_paths") if isinstance(rows[0].get("image_paths"), dict) else {}
+            paths_to_remove: list[str] = []
+            for k in ("before_path", "after_path"):
+                if meta.get(k):
+                    paths_to_remove.append(meta[k])
+            for bp in (meta.get("before_paths") or []):
+                if bp:
+                    paths_to_remove.append(bp)
+            for mk in (meta.get("makeovers") or []):
+                if isinstance(mk, dict):
+                    if mk.get("before_path"):
+                        paths_to_remove.append(mk["before_path"])
+                    if mk.get("after_path"):
+                        paths_to_remove.append(mk["after_path"])
+            self._client.table("room_analyses").delete().eq("id", analysis_id).eq("household_id", hid).execute()
+            if paths_to_remove:
+                try:
+                    self._client.storage.from_(settings.supabase_storage_bucket).remove(list(set(paths_to_remove)))
+                except Exception:
+                    pass
+            return True
+
+        rows = self._read_json(LOCAL_ANALYSES_FILE, [])
+        new_rows = [r for r in rows if r.get("id") != analysis_id]
+        if len(new_rows) == len(rows):
+            return False
+        self._write_json(LOCAL_ANALYSES_FILE, new_rows)
+        return True
+
 store = InventoryStore()

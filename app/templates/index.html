@@ -565,8 +565,17 @@
       </div>
 
       <div class="history-bar" id="room-history-bar" style="display:none;">
-        <h3 style="margin:0; font-size:15px;">🕒 ประวัติภาพ Before/After ล่าสุด</h3>
-        <div class="history-grid" id="room-history-list"></div>
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
+          <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+            <h3 style="margin:0; font-size:15px;" id="room-history-title">🕒 ประวัติภาพ Before/After ล่าสุด</h3>
+            <span class="box-tag" id="room-history-lock-badge" style="display:none; background:#fef3c7; color:#92400e;">🔒 ล็อกด้วย PIN</span>
+          </div>
+          <div style="display:flex; align-items:center; gap:6px;">
+            <button type="button" class="btn btn-ghost btn-sm" id="btn-history-relock" onclick="lockRoomHistoryNow()" style="display:none;">🔒 ล็อกทันที</button>
+            <button type="button" class="btn btn-outline btn-sm" id="btn-history-toggle" onclick="toggleRoomHistory()">▸ เปิดดูประวัติ</button>
+          </div>
+        </div>
+        <div class="history-grid" id="room-history-list" style="display:none; margin-top:12px;"></div>
       </div>
     </section>
   </main>
@@ -776,6 +785,19 @@
         <div id="fam-members-list" style="display:flex; flex-direction:column; gap:6px;"></div>
       </div>
 
+      <div id="fam-pin-section" style="border-top:1px solid var(--line); padding-top:12px; margin-bottom:14px; display:none;">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px; gap:8px;">
+          <div style="font-size:13px; font-weight:700;">🔒 ล็อกประวัติภาพ Before/After (PIN 4–6 หลัก)</div>
+          <span class="box-tag" id="fam-pin-status">🔓 ยังไม่ตั้ง PIN</span>
+        </div>
+        <div style="font-size:11px; color:var(--muted); margin-bottom:8px;">มีผลทั้งบน Cloud (Internet) และ PC/LAN ที่บ้านพร้อมกัน</div>
+        <div style="display:flex; gap:6px; flex-wrap:wrap;">
+          <input class="input" id="fam-history-pin-input" type="password" inputmode="numeric" maxlength="6" placeholder="ตั้ง PIN ตัวเลข 4–6 หลัก" style="flex:1; min-width:150px;">
+          <button type="button" class="btn btn-primary btn-sm" onclick="saveHouseholdHistoryPin()">บันทึก PIN</button>
+          <button type="button" class="btn btn-ghost btn-sm" id="btn-disable-history-pin" onclick="disableHouseholdHistoryPin()" style="display:none;">ปิดล็อก</button>
+        </div>
+      </div>
+
       <div style="border-top:1px solid var(--line); padding-top:12px; margin-bottom:14px;">
         <div style="font-size:13px; font-weight:700; margin-bottom:6px;">ย้ายไปเข้าบ้านอื่นด้วยรหัสเชิญ</div>
         <div style="display:flex; gap:8px;">
@@ -787,6 +809,22 @@
       <div style="display:flex; justify-content:flex-end;">
         <button type="button" class="btn btn-danger btn-sm" onclick="logoutAuth()">ออกจากระบบ</button>
       </div>
+    </div>
+  </div>
+
+  <!-- MODAL: UNLOCK ROOM HISTORY PIN -->
+  <div class="modal-bg" id="modal-history-pin" onclick="if(event.target===this) closeModal('modal-history-pin')">
+    <div class="modal" style="max-width:360px;">
+      <div class="modal-head">
+        <h3>🔒 ใส่รหัส PIN เพื่อดูประวัติภาพ</h3>
+        <button class="btn btn-ghost btn-sm" onclick="closeModal('modal-history-pin')">ปิด</button>
+      </div>
+      <div style="font-size:13px; color:var(--muted); margin-bottom:10px;">ประวัติภาพ Before/After ถูกล็อกไว้ กรุณากรอก PIN 4–6 หลักของบ้านนี้</div>
+      <form onsubmit="submitHistoryPinUnlock(event)">
+        <input class="input" id="unlock-history-pin-input" type="password" inputmode="numeric" maxlength="6" placeholder="กรอก PIN 4–6 หลัก" style="text-align:center; font-size:18px; letter-spacing:4px; margin-bottom:10px;" required>
+        <div id="unlock-history-pin-err" class="warn-box" style="display:none; margin-bottom:10px;"></div>
+        <button type="submit" class="btn btn-primary" style="width:100%;">🔓 ปลดล็อกและเปิดดู</button>
+      </form>
     </div>
   </div>
 
@@ -984,7 +1022,21 @@
       document.getElementById('fam-user-email').textContent = data.user.email || '-';
       document.getElementById('fam-house-name').textContent = data.household.household_name || 'บ้านของฉัน';
       document.getElementById('fam-invite-code').textContent = data.household.invite_code || '-';
-      document.getElementById('btn-regen-invite').style.display = data.household.role === 'owner' ? 'inline-flex' : 'none';
+      const isOwner = data.household.role === 'owner';
+      document.getElementById('btn-regen-invite').style.display = isOwner ? 'inline-flex' : 'none';
+      const pinSec = document.getElementById('fam-pin-section');
+      if (pinSec) {
+        pinSec.style.display = isOwner ? 'block' : 'none';
+        const pinOn = !!data.household.history_pin_enabled;
+        const stEl = document.getElementById('fam-pin-status');
+        if (stEl) {
+          stEl.textContent = pinOn ? '🔒 เปิดล็อก PIN อยู่' : '🔓 ยังไม่ตั้ง PIN';
+          stEl.style.background = pinOn ? '#fef3c7' : '';
+          stEl.style.color = pinOn ? '#92400e' : '';
+        }
+        const disBtn = document.getElementById('btn-disable-history-pin');
+        if (disBtn) disBtn.style.display = pinOn ? 'inline-flex' : 'none';
+      }
       const mems = data.members || [];
       document.getElementById('fam-members-list').innerHTML = mems.map(m => `
         <div style="display:flex; justify-content:space-between; align-items:center; padding:8px 10px; border:1px solid var(--line); border-radius:10px; font-size:13px;">
@@ -1010,6 +1062,42 @@
       showSnack(`สร้างรหัสเชิญใหม่: ${data.invite_code}`);
     }
 
+    async function saveHouseholdHistoryPin() {
+      const inp = document.getElementById('fam-history-pin-input');
+      const pin = (inp ? inp.value : '').trim();
+      if (!/^\d{4,6}$/.test(pin)) {
+        return alert('กรุณากรอกรหัส PIN เป็นตัวเลข 4–6 หลักครับ');
+      }
+      const res = await authFetch('/api/household/history-pin', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ pin }),
+      });
+      const data = await res.json();
+      if (!res.ok) return alert(data.detail || 'ไม่สามารถตั้ง PIN ได้');
+      if (inp) inp.value = '';
+      historyUnlockedPin = '';
+      historyExpanded = false;
+      await refreshFamilyModal();
+      await loadRoomHistory();
+      showSnack('ตั้งรหัส PIN ล็อกประวัติเรียบร้อยแล้ว');
+    }
+
+    async function disableHouseholdHistoryPin() {
+      if (!confirm('ต้องการปิดการล็อก PIN ประวัติภาพ Before/After ใช่ไหม?')) return;
+      const res = await authFetch('/api/household/history-pin', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ pin: '' }),
+      });
+      const data = await res.json();
+      if (!res.ok) return alert(data.detail || 'ไม่สามารถปิดล็อก PIN ได้');
+      historyUnlockedPin = '';
+      await refreshFamilyModal();
+      await loadRoomHistory();
+      showSnack('ปิดการล็อก PIN ประวัติแล้ว');
+    }
+
     async function joinAnotherHousehold() {
       const code = document.getElementById('fam-join-code').value.trim().toUpperCase();
       if (!code) return alert('กรุณากรอกรหัสเชิญเข้าบ้าน');
@@ -1027,6 +1115,8 @@
     }
 
     function logoutAuth() {
+      historyUnlockedPin = '';
+      historyExpanded = false;
       clearAuthTokens();
       closeModal('modal-family');
       items = [];
@@ -2899,30 +2989,142 @@
       `).join('');
     }
 
-    async function loadRoomHistory() {
+    let historyPinEnabled = false;
+    let historyLocked = false;
+    let historyCount = 0;
+    let historyExpanded = false;
+    let historyUnlockedPin = '';
+
+    function updateRoomHistoryUI() {
+      const bar = document.getElementById('room-history-bar');
+      const list = document.getElementById('room-history-list');
+      const titleEl = document.getElementById('room-history-title');
+      const badgeEl = document.getElementById('room-history-lock-badge');
+      const toggleBtn = document.getElementById('btn-history-toggle');
+      const relockBtn = document.getElementById('btn-history-relock');
+      if (!bar || !list) return;
+
+      if (historyCount <= 0 && !savedAnalyses.length) {
+        bar.style.display = 'none';
+        return;
+      }
+      bar.style.display = 'block';
+      const cnt = historyLocked ? historyCount : savedAnalyses.length;
+      if (titleEl) titleEl.textContent = `🕒 ประวัติภาพ Before/After ล่าสุด (${cnt})`;
+      if (badgeEl) badgeEl.style.display = historyPinEnabled ? 'inline-flex' : 'none';
+
+      if (historyLocked) {
+        list.style.display = 'none';
+        list.innerHTML = '';
+        if (toggleBtn) toggleBtn.textContent = '🔓 ใส่ PIN เปิดดู';
+        if (relockBtn) relockBtn.style.display = 'none';
+        return;
+      }
+
+      if (relockBtn) relockBtn.style.display = (historyPinEnabled && historyUnlockedPin) ? 'inline-flex' : 'none';
+      if (toggleBtn) toggleBtn.textContent = historyExpanded ? '▾ ซ่อนประวัติ' : '▸ เปิดดูประวัติ';
+      list.style.display = historyExpanded ? 'grid' : 'none';
+
+      if (!historyExpanded) return;
+
+      list.innerHTML = savedAnalyses.map((a, idx) => {
+        const thumb = a.after_image_url || a.before_image_url || '';
+        const dt = a.created_at ? new Date(a.created_at).toLocaleDateString('th-TH', { day:'numeric', month:'short', hour:'2-digit', minute:'2-digit' }) : '';
+        return `
+          <div class="history-card" style="position:relative; padding-right:34px; cursor:pointer;" onclick="openSavedAnalysis(${idx})">
+            ${thumb ? `<img class="history-thumb" src="${thumb}" alt="room">` : '<div class="history-thumb"></div>'}
+            <div style="min-width:0; flex:1; text-align:left;">
+              <div style="font-size:13px; font-weight:700; color:var(--ink); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${a.room_style || 'วิเคราะห์ห้อง'} (${a.clutter_score}%)</div>
+              <div style="font-size:11px; color:var(--muted); margin-top:2px;">${dt} ${(a.makeovers && a.makeovers.length > 1) ? `• ✨ ภาพ After ${a.makeovers.length} มุม` : (a.after_image_url ? '• ✨ มีภาพ After' : '')}</div>
+            </div>
+            <button type="button" title="ลบประวัตินี้" onclick="event.stopPropagation(); deleteRoomAnalysisItem('${a.id}')" style="position:absolute; top:8px; right:8px; border:none; background:#fef2f2; color:#b91c1c; border-radius:8px; width:24px; height:24px; cursor:pointer; font-size:12px; display:flex; align-items:center; justify-content:center;">🗑️</button>
+          </div>
+        `;
+      }).join('');
+    }
+
+    async function loadRoomHistory(pinOverride = null) {
       try {
-        const res = await authFetch('/api/room-analyses');
-        if (!res.ok) return;
+        const pinToUse = pinOverride !== null ? pinOverride : historyUnlockedPin;
+        const headers = pinToUse ? { 'X-History-Pin': pinToUse } : {};
+        const res = await authFetch('/api/room-analyses', { headers });
+        if (res.status === 403) {
+          historyUnlockedPin = '';
+          return { ok: false, error: 'รหัส PIN ไม่ถูกต้อง กรุณาลองใหม่' };
+        }
+        if (!res.ok) return { ok: false, error: 'โหลดประวัติไม่สำเร็จ' };
         const data = await res.json();
+        historyPinEnabled = !!data.pin_enabled;
+        historyLocked = !!data.locked;
+        historyCount = typeof data.count === 'number' ? data.count : (data.analyses || []).length;
         savedAnalyses = data.analyses || [];
-        const bar = document.getElementById('room-history-bar');
-        const list = document.getElementById('room-history-list');
-        if (!savedAnalyses.length) { bar.style.display = 'none'; return; }
-        bar.style.display = 'block';
-        list.innerHTML = savedAnalyses.map((a, idx) => {
-          const thumb = a.after_image_url || a.before_image_url || '';
-          const dt = a.created_at ? new Date(a.created_at).toLocaleDateString('th-TH', { day:'numeric', month:'short', hour:'2-digit', minute:'2-digit' }) : '';
-          return `
-            <button type="button" class="history-card" onclick="openSavedAnalysis(${idx})">
-              ${thumb ? `<img class="history-thumb" src="${thumb}" alt="room">` : '<div class="history-thumb"></div>'}
-              <div style="min-width:0; flex:1;">
-                <div style="font-size:13px; font-weight:700; color:var(--ink); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${a.room_style || 'วิเคราะห์ห้อง'} (${a.clutter_score}%)</div>
-                <div style="font-size:11px; color:var(--muted); margin-top:2px;">${dt} ${(a.makeovers && a.makeovers.length > 1) ? `• ✨ ภาพ After ${a.makeovers.length} มุม` : (a.after_image_url ? '• ✨ มีภาพ After' : '')}</div>
-              </div>
-            </button>
-          `;
-        }).join('');
-      } catch {}
+        if (!historyLocked && pinOverride) {
+          historyUnlockedPin = pinOverride;
+        }
+        updateRoomHistoryUI();
+        return { ok: true };
+      } catch {
+        return { ok: false, error: 'เชื่อมต่อเซิร์ฟเวอร์ไม่ได้' };
+      }
+    }
+
+    function toggleRoomHistory() {
+      if (historyLocked) {
+        const inp = document.getElementById('unlock-history-pin-input');
+        const errEl = document.getElementById('unlock-history-pin-err');
+        if (inp) inp.value = '';
+        if (errEl) errEl.style.display = 'none';
+        document.getElementById('modal-history-pin').classList.add('open');
+        setTimeout(() => { if (inp) inp.focus(); }, 100);
+        return;
+      }
+      historyExpanded = !historyExpanded;
+      updateRoomHistoryUI();
+    }
+
+    async function submitHistoryPinUnlock(ev) {
+      ev.preventDefault();
+      const inp = document.getElementById('unlock-history-pin-input');
+      const errEl = document.getElementById('unlock-history-pin-err');
+      const pin = (inp ? inp.value : '').trim();
+      if (!pin) return;
+      const r = await loadRoomHistory(pin);
+      if (!r.ok) {
+        if (errEl) {
+          errEl.textContent = r.error || 'รหัส PIN ไม่ถูกต้อง';
+          errEl.style.display = 'block';
+        }
+        return;
+      }
+      closeModal('modal-history-pin');
+      historyExpanded = true;
+      updateRoomHistoryUI();
+      showSnack('ปลดล็อกประวัติภาพแล้ว');
+    }
+
+    function lockRoomHistoryNow() {
+      historyUnlockedPin = '';
+      historyExpanded = false;
+      historyLocked = true;
+      savedAnalyses = [];
+      updateRoomHistoryUI();
+      showSnack('ล็อกประวัติภาพแล้ว');
+    }
+
+    async function deleteRoomAnalysisItem(analysisId) {
+      if (!analysisId) return;
+      if (!confirm('ลบประวัติภาพ Before/After รายการนี้ถาวรใช่ไหม?')) return;
+      const headers = historyUnlockedPin ? { 'X-History-Pin': historyUnlockedPin } : {};
+      const res = await authFetch(`/api/room-analyses/${encodeURIComponent(analysisId)}`, {
+        method: 'DELETE',
+        headers,
+      });
+      if (!res.ok) {
+        const d = await res.json().catch(() => ({}));
+        return alert(d.detail || 'ไม่สามารถลบรายการได้');
+      }
+      await loadRoomHistory();
+      showSnack('ลบรายการประวัติแล้ว');
     }
 
     function openSavedAnalysis(idx) {

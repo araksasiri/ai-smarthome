@@ -34,4 +34,4 @@ services:
       - key: AI_DAILY_QUOTA_PER_HOUSEHOLD
         value: "50"
       - key: AI_MAKEOVER_DAILY_LIMIT
-        value: "5"
+        value: "10"

@@ -18,6 +18,22 @@ INVITE_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"
 def generate_invite_code(length: int = 6) -> str:
     return "".join(secrets.choice(INVITE_ALPHABET) for _ in range(length))
 
+def _hash_history_pin(pin: str) -> str:
+    salt = secrets.token_bytes(16)
+    digest = hashlib.pbkdf2_hmac("sha256", pin.encode("utf-8"), salt, 120_000)
+    return f"{salt.hex()}:{digest.hex()}"
+
+
+def _verify_history_pin_hash(pin: str, stored: str) -> bool:
+    try:
+        salt_hex, digest_hex = stored.split(":", 1)
+        salt = bytes.fromhex(salt_hex)
+        expected = bytes.fromhex(digest_hex)
+        actual = hashlib.pbkdf2_hmac("sha256", pin.encode("utf-8"), salt, 120_000)
+        return hmac.compare_digest(actual, expected)
+    except Exception:
+        return False
+
 
 @dataclass
 class AuthContext:
@@ -583,5 +599,70 @@ class AuthService:
         self._write_local_auth(data)
         return new_code
 
+
+    def get_history_pin_hash(self, household_id: str) -> str | None:
+        if not household_id:
+            return None
+        if self.use_supabase:
+            try:
+                rows = (
+                    store._client.table("households")
+                    .select("history_pin_hash")
+                    .eq("id", household_id)
+                    .limit(1)
+                    .execute()
+                    .data
+                    or []
+                )
+                if rows:
+                    val = rows[0].get("history_pin_hash")
+                    return str(val) if val else None
+            except Exception:
+                return None
+            return None
+        data = self._read_local_auth()
+        for h in data.get("households", []):
+            if h.get("id") == household_id:
+                val = h.get("history_pin_hash")
+                return str(val) if val else None
+        return None
+
+    def set_history_pin(self, ctx: AuthContext, pin: str) -> bool:
+        if ctx.role != "owner":
+            raise ValueError("เฉพาะเจ้าของบ้านเท่านั้นที่ตั้งหรือปิด PIN ประวัติได้")
+        clean = (pin or "").strip()
+        if clean:
+            if not (clean.isdigit() and 4 <= len(clean) <= 6):
+                raise ValueError("กรุณากรอก PIN เป็นตัวเลข 4–6 หลัก")
+            new_hash: str | None = _hash_history_pin(clean)
+        else:
+            new_hash = None
+
+        if self.use_supabase:
+            try:
+                store._client.table("households").update({"history_pin_hash": new_hash}).eq("id", ctx.household_id).execute()
+            except Exception as err:
+                raise ValueError(
+                    "ยังไม่ได้เพิ่มคอลัมน์ history_pin_hash ใน Supabase กรุณารันไฟล์ supabase_phase4d_history_pin.sql ก่อนครับ"
+                ) from err
+            return bool(new_hash)
+
+        data = self._read_local_auth()
+        for h in data.get("households", []):
+            if h.get("id") == ctx.household_id:
+                h["history_pin_hash"] = new_hash
+                break
+        self._write_local_auth(data)
+        return bool(new_hash)
+
+    def verify_history_pin(self, household_id: str, pin: str) -> tuple[bool, bool]:
+        """Returns (pin_enabled, is_valid)."""
+        stored = self.get_history_pin_hash(household_id)
+        if not stored:
+            return (False, True)
+        clean = (pin or "").strip()
+        if not clean:
+            return (True, False)
+        return (True, _verify_history_pin_hash(clean, stored))
 
 auth_service = AuthService()
