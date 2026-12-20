@@ -71,6 +71,11 @@ async def dashboard(request: Request):
     return templates.TemplateResponse(request=request, name="index.html")
 
 
+@app.get("/guide", response_class=HTMLResponse)
+async def user_guide(request: Request):
+    return templates.TemplateResponse(request=request, name="guide.html")
+
+
 
 @app.get("/healthz")
 def healthz():

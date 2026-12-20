@@ -1,0 +1,649 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>คู่มือเริ่มต้นใช้งาน บ้านของฉัน (AI SmartHome)</title>
+  <style>
+    :root {
+      --primary: #1F5C3F;
+      --primary-dark: #14402B;
+      --accent: #2D7A56;
+      --surface: #F3F8F5;
+      --surface-warm: #FEF9EC;
+      --border: #D5E4DC;
+      --text: #1B241E;
+      --muted: #4D5E54;
+      --bg: #FFFFFF;
+    }
+
+    @page {
+      size: A4;
+      margin: 15mm 16mm 17mm;
+      background: var(--bg);
+      @bottom-left {
+        content: "คู่มือผู้ใช้งาน บ้านของฉัน (AI SmartHome) • ai-smarthome.onrender.com";
+        font-family: 'Noto Sans', 'Noto Sans Thai', sans-serif;
+        font-size: 9pt;
+        color: #4D5E54;
+      }
+      @bottom-right {
+        content: "หน้า " counter(page) " / " counter(pages);
+        font-family: 'Noto Sans', 'Noto Sans Thai', sans-serif;
+        font-size: 9pt;
+        white-space: nowrap;
+        color: #4D5E54;
+      }
+    }
+    @page :first {
+      @bottom-left { content: none; }
+      @bottom-right { content: none; }
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body { margin: 0; padding: 0; background: transparent; }
+    body {
+      font-family: 'Noto Sans', 'Noto Sans Thai', sans-serif;
+      font-size: 10.5pt;
+      line-height: 1.52;
+      color: var(--text);
+      letter-spacing: normal;
+    }
+    @media screen {
+      html, body { background: var(--bg); }
+      body { max-width: 860px; margin: 0 auto; padding: 28px 36px; }
+    }
+
+    main.document-flow { width: 100%; margin: 0; padding: 0; }
+
+    /* Hero Header */
+    .hero {
+      background: linear-gradient(135deg, #1F5C3F 0%, #2D7A56 100%);
+      color: #FFFFFF;
+      border-radius: 14px;
+      padding: 18px 22px;
+      margin-bottom: 16px;
+      break-inside: avoid;
+    }
+    .hero-top {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      margin-bottom: 12px;
+    }
+    .hero-logo {
+      width: 48px;
+      height: 48px;
+      background: rgba(255, 255, 255, 0.16);
+      border: 1.5px solid rgba(255, 255, 255, 0.35);
+      border-radius: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    .hero h1 {
+      font-size: 20pt;
+      font-weight: 800;
+      line-height: 1.25;
+      margin: 0;
+      color: #FFFFFF;
+      letter-spacing: normal;
+    }
+    .hero-sub {
+      font-size: 11.5pt;
+      color: #E7F3EC;
+      margin: 4px 0 0 0;
+      line-height: 1.5;
+    }
+    .hero-meta {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 14px;
+      padding-top: 12px;
+      border-top: 1px solid rgba(255, 255, 255, 0.22);
+      font-size: 10pt;
+      color: #F3F8F5;
+    }
+    .hero-pill {
+      background: rgba(255, 255, 255, 0.15);
+      border-radius: 999px;
+      padding: 4px 12px;
+      font-weight: 600;
+    }
+    .hero a {
+      color: #FFFFFF;
+      text-decoration: underline;
+      text-underline-offset: 3px;
+      font-weight: 700;
+    }
+
+    /* Typography */
+    h2 {
+      font-size: 15.5pt;
+      font-weight: 700;
+      line-height: 1.35;
+      margin: 18px 0 8px 0;
+      padding-bottom: 5px;
+      border-bottom: 2px solid var(--primary);
+      color: var(--primary);
+      break-after: avoid;
+      page-break-after: avoid;
+      letter-spacing: normal;
+    }
+    h3 {
+      font-size: 12.5pt;
+      font-weight: 700;
+      line-height: 1.35;
+      margin: 12px 0 5px 0;
+      color: var(--primary-dark);
+      break-after: avoid;
+      page-break-after: avoid;
+      letter-spacing: normal;
+    }
+    p { margin: 0 0 7px 0; }
+    ul, ol { margin: 0 0 7px 0; padding-inline-start: 22px; }
+    li { margin-bottom: 5px; font-size: 10.5pt; }
+    a { color: var(--primary); text-decoration: underline; text-underline-offset: 2.5px; overflow-wrap: anywhere; }
+    code {
+      font-family: 'DejaVu Sans Mono', monospace;
+      font-size: 9.8pt;
+      background: #EEF5F0;
+      color: #14402B;
+      padding: 1px 6px;
+      border-radius: 4px;
+    }
+
+    /* 3-Step Quick Start Flow */
+    .flow-row {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 12px;
+      margin: 14px 0 16px 0;
+      break-inside: avoid;
+    }
+    .flow-step {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 13px 14px;
+    }
+    .flow-num {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 26px;
+      height: 26px;
+      border-radius: 50%;
+      background: var(--primary);
+      color: #FFFFFF;
+      font-weight: 700;
+      font-size: 10.5pt;
+      margin-bottom: 8px;
+    }
+    .flow-step h4 {
+      margin: 0 0 5px 0;
+      font-size: 11pt;
+      font-weight: 700;
+      color: var(--primary-dark);
+      letter-spacing: normal;
+    }
+    .flow-step p {
+      margin: 0;
+      font-size: 10pt;
+      line-height: 1.5;
+      color: var(--text);
+    }
+
+    /* 2x2 Feature Cards */
+    .card-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 11px;
+      margin: 10px 0 12px 0;
+      break-inside: auto;
+    }
+    .feature-card {
+      background: #FFFFFF;
+      border: 1px solid var(--border);
+      border-top: 3.5px solid var(--primary);
+      border-radius: 10px;
+      padding: 11px 13px;
+      break-inside: avoid;
+      page-break-inside: avoid;
+    }
+    .card-head {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 8px;
+    }
+    .icon-box {
+      width: 34px;
+      height: 34px;
+      border-radius: 8px;
+      background: #E7F3EC;
+      color: var(--primary);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    .card-title {
+      font-size: 11.5pt;
+      font-weight: 700;
+      color: var(--primary-dark);
+      margin: 0;
+    }
+    .feature-card p {
+      font-size: 10pt;
+      line-height: 1.55;
+      margin: 0 0 6px 0;
+    }
+    .feature-card ul {
+      margin: 0;
+      padding-inline-start: 18px;
+    }
+    .feature-card li {
+      font-size: 10pt;
+      margin-bottom: 3px;
+    }
+
+    /* Step Blocks */
+    .step-block {
+      display: flex;
+      gap: 12px;
+      align-items: flex-start;
+      margin: 8px 0;
+      break-inside: avoid;
+      page-break-inside: avoid;
+    }
+    .step-badge {
+      background: var(--primary);
+      color: #FFFFFF;
+      font-weight: 700;
+      font-size: 10pt;
+      min-width: 26px;
+      height: 26px;
+      border-radius: 50%;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      margin-top: 2px;
+    }
+    .step-body {
+      font-size: 10.5pt;
+      line-height: 1.55;
+    }
+
+    /* Callout */
+    .callout {
+      background: var(--surface);
+      border-inline-start: 4px solid var(--primary);
+      border-radius: 8px;
+      padding: 12px 16px;
+      margin: 8px 0;
+      break-inside: avoid;
+      page-break-inside: avoid;
+    }
+    .callout-title {
+      font-weight: 700;
+      color: var(--primary-dark);
+      margin-bottom: 4px;
+      font-size: 10.5pt;
+    }
+    .callout p {
+      margin: 0;
+      font-size: 10pt;
+      line-height: 1.55;
+    }
+
+    /* Tables */
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 10px 0 12px 0;
+      break-inside: auto;
+    }
+    th, td {
+      text-align: start;
+      padding: 7px 10px;
+      font-size: 10pt;
+      line-height: 1.48;
+      vertical-align: top;
+      overflow-wrap: break-word;
+    }
+    th {
+      background: var(--primary);
+      color: #FFFFFF;
+      font-weight: 700;
+    }
+    td { border-bottom: 1px solid var(--border); }
+    tbody tr:nth-child(even) { background: var(--surface); }
+    tr { break-inside: avoid; page-break-inside: avoid; }
+
+    /* Visual Diagram Figure */
+    figure {
+      margin: 10px 0 12px 0;
+      padding: 14px;
+      background: #FBFDFC;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      break-inside: avoid;
+      page-break-inside: avoid;
+    }
+    figcaption {
+      font-size: 9.5pt;
+      color: var(--muted);
+      margin-top: 8px;
+      text-align: center;
+    }
+
+    /* Web Sticky Nav + Mobile Responsive */
+    .guide-nav {
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      background: rgba(255, 255, 255, 0.94);
+      backdrop-filter: blur(8px);
+      border-bottom: 1px solid var(--border);
+      padding: 10px 16px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      margin: -28px -36px 20px -36px;
+    }
+    .guide-nav-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 7px 14px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 700;
+      text-decoration: none;
+      cursor: pointer;
+      border: 1px solid var(--border);
+      background: #FFFFFF;
+      color: var(--primary-dark);
+      font-family: inherit;
+    }
+    .guide-nav-btn.primary {
+      background: var(--primary);
+      color: #FFFFFF;
+      border-color: var(--primary);
+    }
+    @media (max-width: 680px) {
+      body { padding: 14px 14px 36px 14px !important; font-size: 15px; }
+      .guide-nav { margin: -14px -14px 16px -14px; padding: 10px 14px; }
+      .flow-row { grid-template-columns: 1fr !important; }
+      .card-grid { grid-template-columns: 1fr !important; }
+      .hero { padding: 16px !important; }
+      .hero h1 { font-size: 20px !important; }
+      table { display: block; overflow-x: auto; }
+    }
+    @media print {
+      .guide-nav { display: none !important; }
+    }
+  </style>
+</head>
+<body>
+  <div class="guide-nav">
+    <a class="guide-nav-btn primary" href="/">← กลับเข้าแอปบ้านของฉัน</a>
+    <button type="button" class="guide-nav-btn" onclick="window.print()">🖨️ พิมพ์ / บันทึก PDF</button>
+  </div>
+  <main class="document-flow">
+
+    <!-- HERO BANNER -->
+    <div class="hero">
+      <div class="hero-top">
+        <div class="hero-logo">
+          <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M3 10.5L12 3l9 7.5"/>
+            <path d="M5 9.5V20a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V9.5"/>
+            <path d="M9 21v-6h6v6"/>
+          </svg>
+        </div>
+        <div>
+          <h1>คู่มือเริ่มต้นใช้งาน บ้านของฉัน (AI SmartHome)</h1>
+          <p class="hero-sub">ผู้ช่วยจัดระเบียบบ้านอัจฉริยะ — หาของเจอใน 3 วินาที ถ่ายรูปให้ AI จดให้ และจำลองภาพจัดห้องรก</p>
+        </div>
+      </div>
+      <div class="hero-meta">
+        <span class="hero-pill">ลิงก์ใช้งาน: <a href="https://ai-smarthome.onrender.com">https://ai-smarthome.onrender.com</a></span>
+        <span class="hero-pill">รองรับ iPhone / Android / PC</span>
+        <span class="hero-pill">ใช้งานฟรีพร้อมระบบแชร์ในครอบครัว</span>
+      </div>
+    </div>
+
+    <!-- SECTION 1: QUICK START -->
+    <h2>1. เริ่มต้นใช้งานใน 3 ขั้นตอน</h2>
+    <p>เปิดใช้งานผ่านเบราว์เซอร์ได้ทันทีโดยไม่ต้องโหลดจาก App Store หรือ Play Store และสามารถเพิ่มไอคอนลงหน้าจอโฮมมือถือเพื่อเปิดใช้งานเหมือนแอปจริงได้</p>
+
+    <div class="flow-row">
+      <div class="flow-step">
+        <div class="flow-num">1</div>
+        <h4>เปิดเว็บและติดหน้าจอโฮม</h4>
+        <p><strong>iPhone (Safari):</strong> แตะปุ่มแชร์ด้านล่าง เลือก <strong>เพิ่มไปยังหน้าจอโฮม</strong><br><strong>Android (Chrome):</strong> แตะเมนู 3 จุด เลือก <strong>ติดตั้งแอป</strong></p>
+      </div>
+      <div class="flow-step">
+        <div class="flow-num">2</div>
+        <h4>สมัครสมาชิกหรือเข้าบ้าน</h4>
+        <p>กด <strong>สมัครสมาชิกใหม่</strong> กรอกอีเมล ตั้งรหัสผ่าน (6 ตัวขึ้นไป) หากมี <strong>รหัสเชิญ 6 หลัก</strong> จากเจ้าของบ้าน ให้วางในช่องล่างสุดเพื่อดูของร่วมกัน</p>
+      </div>
+      <div class="flow-step">
+        <div class="flow-num">3</div>
+        <h4>เริ่มบันทึกของชิ้นแรก</h4>
+        <p>กดปุ่ม <strong>+ เพิ่มของ</strong> หรือเข้าแท็บ <strong>สแกนของ</strong> ถ่ายรูปของในกล่องให้ AI ช่วยอ่านชื่อและจดตำแหน่งเก็บให้ทันที</p>
+      </div>
+    </div>
+
+    <div class="callout">
+      <div class="callout-title">ข้อควรรู้ตอนเปิดใช้งานครั้งแรก</div>
+      <p>หากไม่มีใครเปิดใช้งานเกิน 15 นาที ระบบ Cloud จะพักการทำงานอัตโนมัติ เมื่อเปิดใหม่ครั้งแรกอาจรอโหลดประมาณ 30–60 วินาที จากนั้นจะใช้งานได้ลื่นไหลปกติ และหากลืมรหัสผ่านสามารถกด <strong>ลืมรหัสผ่าน?</strong> ที่หน้าล็อกอินเพื่อรับลิงก์ตั้งรหัสใหม่ทางอีเมลได้ทันที</p>
+    </div>
+
+    <!-- SECTION 2: 4 MAIN TABS -->
+    <h2>2. รู้จัก 4 เมนูหลักของแอป</h2>
+    <p>ทุกฟีเจอร์ออกแบบให้ใช้งานจบในไม่กี่แตะบนมือถือ โดยแบ่งหน้าที่ตามสถานการณ์จริงในบ้านออกเป็น 4 แท็บหลัก</p>
+
+    <div class="card-grid">
+      <div class="feature-card">
+        <div class="card-head">
+          <div class="icon-box">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+          </div>
+          <div class="card-title">ของในบ้าน (ค้นหา &amp; QR)</div>
+        </div>
+        <p>ศูนย์รวมรายการของทั้งหมดในบ้าน ค้นหาไวและดูของในกล่องได้โดยไม่ต้องรื้อ</p>
+        <ul>
+          <li>ค้นหาปกติ หรือกด <strong>ค้นหา AI</strong> ด้วยภาษาพูด</li>
+          <li>กรองตามห้อง หรือกด <strong>+ เพิ่มห้อง</strong> เองได้</li>
+          <li>สแกนและพิมพ์ป้าย QR ตัดแปะหน้ากล่อง</li>
+        </ul>
+      </div>
+
+      <div class="feature-card">
+        <div class="card-head">
+          <div class="icon-box">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
+          </div>
+          <div class="card-title">เพิ่มรูปให้ AI ช่วย (สแกนของ)</div>
+        </div>
+        <p>ไม่ต้องพิมพ์เอง ถ่ายรูปแล้วให้ AI ช่วยแยกชื่อของ หมวดหมู่ และจุดเก็บให้</p>
+        <ul>
+          <li>โหมด <strong>1 รูป = 1 ชิ้น</strong> สำหรับของชิ้นหลัก</li>
+          <li>โหมด <strong>Batch Scan</strong> ถ่ายทั้งกล่องแยกสูงสุด 10 ชิ้น</li>
+          <li>ย่อขนาดรูปและล้างพิกัด GPS บนมือถืออัตโนมัติ</li>
+        </ul>
+      </div>
+
+      <div class="feature-card">
+        <div class="card-head">
+          <div class="icon-box">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="3 11 22 2 13 21 11 13 3 11"/></svg>
+          </div>
+          <div class="card-title">ควรเก็บไหน? (Smart Advisor)</div>
+        </div>
+        <p>ซื้อของใหม่เข้าบ้านแล้วไม่รู้จะเก็บไว้ไหน ให้ AI ตรวจกล่องเดิมที่มีอยู่จริง</p>
+        <ul>
+          <li>พิมพ์ชื่อหรือถ่ายรูปของชิ้นใหม่</li>
+          <li>AI แนะนำกล่องเดิมที่เข้าหมวดพร้อมเหตุผล</li>
+          <li>มีทางเลือกสำรอง 1–2 จุด กดบันทึกได้ทันที</li>
+        </ul>
+      </div>
+
+      <div class="feature-card">
+        <div class="card-head">
+          <div class="icon-box">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="3" y1="9" x2="21" y2="9"/><line x1="9" y1="21" x2="9" y2="9"/></svg>
+          </div>
+          <div class="card-title">ช่วยจัดห้องรก (Before / After)</div>
+        </div>
+        <p>วางแผนจัดห้องตามงบประมาณ พร้อมภาพจำลองหลังจัดเก็บหลายมุมมอง</p>
+        <ul>
+          <li>ถ่ายห้อง 1–4 มุมด้วย <strong>กล้องเส้นไกด์</strong> + วาดผัง 2D</li>
+          <li>วิเคราะห์ละเอียด 2 ขั้น แบ่งงบซื้อของ เฟส 1 / 2</li>
+          <li>สร้างภาพ After ปักหมุดจุดเก็บและลิงก์ซื้ออุปกรณ์</li>
+        </ul>
+      </div>
+    </div>
+
+    <!-- SECTION 3: DAILY WORKFLOW -->
+    <h2>3. วิธีใช้งานฟีเจอร์สำคัญในชีวิตประจำวัน</h2>
+
+    <h3>3.1 ค้นหาของให้เจอใน 3 วินาที และใช้งานป้าย QR</h3>
+    <table>
+      <thead>
+        <tr>
+          <th style="width:24%;">วิธีค้นหา</th>
+          <th style="width:42%;">เหมาะกับตอนไหน</th>
+          <th style="width:34%;">วิธีใช้งาน</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><strong>ค้นหาปกติ</strong> (ฟรี/ทันที)</td>
+          <td>จำชื่อของ จุดเก็บ หรือรหัสกล่องได้ เช่น <code>A-01</code></td>
+          <td>พิมพ์ในช่องค้นหา ระบบกรองรายการให้ทันที</td>
+        </tr>
+        <tr>
+          <td><strong>ค้นหา AI</strong> (ภาษาคน)</td>
+          <td>จำชื่อที่จดไม่ได้ เช่น พิมพ์ว่า "หัวแปลงปลั๊กไปญี่ปุ่น"</td>
+          <td>พิมพ์คำอธิบายแล้วกดปุ่ม <strong>ค้นหา AI</strong></td>
+        </tr>
+        <tr>
+          <td><strong>สแกน QR หน้ากล่อง</strong></td>
+          <td>อยากรู้ว่าในกล่องมีอะไรบ้างโดยไม่ต้องเปิดฝา</td>
+          <td>กด <strong>สแกน QR</strong> หรือใช้กล้องมือถือส่องป้ายข้างกล่อง</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <p><strong>วิธีทำป้าย QR แปะกล่อง:</strong> กดปุ่ม <strong>ดูตามกล่อง</strong> พิมพ์รหัสกล่อง (เช่น <code>B-01</code>) แล้วกด <strong>พิมพ์ป้าย</strong> ระบบจะจัดหน้าเป็นการ์ดกรอบเส้นประสำหรับตัดแปะหน้ากล่องให้อัตโนมัติ</p>
+
+    <h3>3.2 ระบบแจ้งเตือนของใกล้หมดอายุ และของที่วางลืม</h3>
+    <ul>
+      <li><strong>บันทึกวันหมดอายุ:</strong> ตอนกดเพิ่มหรือแก้ไขรายการ สามารถระบุ <strong>วันหมดอายุ</strong> เหมาะกับยา อาหารแห้ง หรือถ่านไฟฉาย</li>
+      <li><strong>แถบแจ้งเตือนอัตโนมัติ:</strong> หากมีของหมดอายุ ใกล้หมดอายุภายใน 30 วัน หรือไม่ได้หยิบใช้นานเกิน 180 วัน ระบบจะขึ้นแถบสีเหลืองด้านบนพร้อมปุ่มกรองด่วน <strong>ใกล้หมดอายุ</strong> และ <strong>ไม่ได้ใช้นาน</strong></li>
+      <li><strong>อัปเดตเมื่อหยิบใช้:</strong> แตะการ์ดของแล้วกดปุ่ม <strong>เพิ่งหยิบใช้</strong> เพื่อรีเซ็ตวันที่ใช้งานล่าสุดเป็นวันนี้ทันที</li>
+      <li><strong>ลบผิดกู้คืนได้:</strong> หากเผลอลบรายการ สามารถกดปุ่ม <strong>กู้คืน</strong> บนแถบสีดำด้านล่างได้ภายใน 6 วินาที</li>
+    </ul>
+
+    <!-- SECTION 4: ROOM MAKEOVER & 2D FLOORPLAN -->
+    <h2>4. ผู้ช่วยจัดห้องรก 4 มุม และกระดานวาดผังห้อง 2D</h2>
+    <p>ช่วยให้ AI เข้าใจโครงสร้างห้องจริงและไม่เผลอลบเฟอร์นิเจอร์ถาวรออก แนะนำทำตามลำดับ 4 ขั้นตอนด้านล่าง</p>
+
+    <figure>
+      <svg viewBox="0 0 720 100" width="100%" height="auto" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+            <path d="M 0 1 L 10 5 L 0 9 z" fill="#2D7A56"/>
+          </marker>
+        </defs>
+        <rect x="6" y="8" width="154" height="80" rx="10" fill="#F3F8F5" stroke="#1F5C3F" stroke-width="1.5"/>
+        <text x="83" y="36" text-anchor="middle" font-family="Noto Sans, Noto Sans Thai, sans-serif" font-size="12.5" font-weight="700" fill="#14402B">1. ถ่ายภาพ 1–4 มุม</text>
+        <text x="83" y="57" text-anchor="middle" font-family="Noto Sans, Noto Sans Thai, sans-serif" font-size="10.5" fill="#4D5E54">ใช้กล้องเส้นไกด์</text>
+        <text x="83" y="73" text-anchor="middle" font-family="Noto Sans, Noto Sans Thai, sans-serif" font-size="10.5" fill="#4D5E54">ถ่ายต่อเนื่องรอบห้อง</text>
+
+        <line x1="162" y1="48" x2="188" y2="48" stroke="#2D7A56" stroke-width="2" marker-end="url(#arrow)"/>
+
+        <rect x="192" y="8" width="154" height="80" rx="10" fill="#F3F8F5" stroke="#1F5C3F" stroke-width="1.5"/>
+        <text x="269" y="36" text-anchor="middle" font-family="Noto Sans, Noto Sans Thai, sans-serif" font-size="12.5" font-weight="700" fill="#14402B">2. วาดผัง 2D (เลือกได้)</text>
+        <text x="269" y="57" text-anchor="middle" font-family="Noto Sans, Noto Sans Thai, sans-serif" font-size="10.5" fill="#4D5E54">วางประตู โต๊ะ ตู้</text>
+        <text x="269" y="73" text-anchor="middle" font-family="Noto Sans, Noto Sans Thai, sans-serif" font-size="10.5" fill="#4D5E54">หมุนและยืดขนาดได้</text>
+
+        <line x1="348" y1="48" x2="374" y2="48" stroke="#2D7A56" stroke-width="2" marker-end="url(#arrow)"/>
+
+        <rect x="378" y="8" width="154" height="80" rx="10" fill="#F3F8F5" stroke="#1F5C3F" stroke-width="1.5"/>
+        <text x="455" y="36" text-anchor="middle" font-family="Noto Sans, Noto Sans Thai, sans-serif" font-size="12.5" font-weight="700" fill="#14402B">3. วิเคราะห์แผนจัดเก็บ</text>
+        <text x="455" y="57" text-anchor="middle" font-family="Noto Sans, Noto Sans Thai, sans-serif" font-size="10.5" fill="#4D5E54">ตรวจแก้ของที่ AI เห็น</text>
+        <text x="455" y="73" text-anchor="middle" font-family="Noto Sans, Noto Sans Thai, sans-serif" font-size="10.5" fill="#4D5E54">แบ่งงบอุปกรณ์เฟส 1/2</text>
+
+        <line x1="534" y1="48" x2="560" y2="48" stroke="#2D7A56" stroke-width="2" marker-end="url(#arrow)"/>
+
+        <rect x="564" y="8" width="150" height="80" rx="10" fill="#1F5C3F" stroke="#14402B" stroke-width="1.5"/>
+        <text x="639" y="36" text-anchor="middle" font-family="Noto Sans, Noto Sans Thai, sans-serif" font-size="12.5" font-weight="700" fill="#FFFFFF">4. สร้างภาพ After</text>
+        <text x="639" y="57" text-anchor="middle" font-family="Noto Sans, Noto Sans Thai, sans-serif" font-size="10.5" fill="#E7F3EC">ดูภาพจำลองหลายมุม</text>
+        <text x="639" y="73" text-anchor="middle" font-family="Noto Sans, Noto Sans Thai, sans-serif" font-size="10.5" fill="#E7F3EC">พร้อมหมุดจุดเก็บของ</text>
+      </svg>
+      <figcaption>ขั้นตอนการทำงานของฟีเจอร์ช่วยจัดห้องรกตั้งแต่ถ่ายภาพจนได้ภาพจำลองหลังจัดเก็บ</figcaption>
+    </figure>
+
+    <div class="step-block">
+      <div class="step-badge">1</div>
+      <div class="step-body"><strong>กระดานวาดผังห้อง 2D รุ่นใหม่:</strong> เลือกป้ายมาตรฐาน (ประตู หน้าต่าง โต๊ะ ตู้/ชั้นวาง โซฟา เตียง เก้าอี้ กองของ) หรือกด <strong>+ เพิ่มป้ายเอง</strong> (เช่น ทีวี ตู้เย็น แอร์) สามารถสลับรูปทรงได้ 4 แบบ (ผืนผ้า จัตุรัส วงกลม วงรี) ลากย้ายตำแหน่ง แตะซ้ำเพื่อหมุน 90 องศา และลากจุดสีฟ้ามุมขวาล่างเพื่อยืด-หดขนาดตามสัดส่วนจริง</div>
+    </div>
+    <div class="step-block">
+      <div class="step-badge">2</div>
+      <div class="step-body"><strong>เลือกโหมดวิเคราะห์ตามความละเอียด:</strong> <strong>โหมดปกติ</strong> สำหรับผลลัพธ์รวดเร็ว หรือ <strong>โหมด Deep Analysis</strong> ที่ให้คุณตรวจแก้รายการของที่ AI มองเห็นก่อนออกแผนจริง พร้อมลิงก์ค้นหาอุปกรณ์ใน IKEA, HomePro, Shopee และ Lazada</div>
+    </div>
+    <div class="step-block">
+      <div class="step-badge">3</div>
+      <div class="step-body"><strong>ประวัติภาพ Before/After ที่เป็นระเบียบและเป็นส่วนตัว:</strong> แถบประวัติจะพับเก็บไว้เป็นค่าเริ่มต้นเพื่อไม่ให้หน้าจอรกรุงรัง สามารถกดเปิดดู ลบการ์ดเก่าที่ไม่ใช้ และหากเจ้าของบ้านตั้งรหัส PIN 4–6 หลักไว้ ระบบจะให้ใส่ PIN ก่อนเปิดดูภาพทุกครั้ง</div>
+    </div>
+
+    <!-- SECTION 5: FAMILY, SECURITY & QUOTA -->
+    <h2>5. การแชร์ในครอบครัว ความปลอดภัย และโควตา AI รายวัน</h2>
+
+    <h3>5.1 จัดการบัญชีและครอบครัว (เมนู บ้านของฉัน มุมขวาบน)</h3>
+    <ul>
+      <li><strong>ชวนคนในบ้าน:</strong> เจ้าของบ้านคัดลอก <strong>รหัสเชิญ 6 หลัก (Invite Code)</strong> ส่งให้คนในครอบครัวใช้ตอนสมัครสมาชิก หรือมากรอกในช่อง <strong>ย้ายไปเข้าบ้านอื่นด้วยรหัสเชิญ</strong> เพื่อดูและช่วยกันอัปเดตของในบ้านเดียวกัน</li>
+      <li><strong>ล็อกประวัติภาพด้วย PIN 4–6 หลัก:</strong> เจ้าของบ้านตั้ง เปลี่ยน หรือปิด PIN ได้จากหน้าต่างบัญชีบ้าน มีผลพร้อมกันทุกอุปกรณ์ในบ้าน</li>
+      <li><strong>เปลี่ยนรหัสผ่าน / ลืมรหัสผ่าน:</strong> สมาชิกทุกคนเปลี่ยนรหัสผ่านเองได้จากเมนู <strong>บ้านของฉัน</strong> หรือกด <strong>ลืมรหัสผ่าน?</strong> ที่หน้าล็อกอินเพื่อรับลิงก์ตั้งรหัสผ่านใหม่ทางอีเมล</li>
+    </ul>
+
+    <h3>5.2 โควตาการใช้งาน AI รายวัน และคำถามที่พบบ่อย</h3>
+    <table>
+      <thead>
+        <tr>
+          <th style="width:30%;">หัวข้อ</th>
+          <th style="width:70%;">รายละเอียด</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><strong>โควตา AI สแกน/ค้นหา/วิเคราะห์</strong></td>
+          <td>50 ครั้ง / วัน / บ้าน (รีเซ็ตอัตโนมัติเวลา 00:00 น. ตามเวลาประเทศไทย)</td>
+        </tr>
+        <tr>
+          <td><strong>โควตาสร้างภาพ Before / After</strong></td>
+          <td>5 ภาพ / วัน / บ้าน (ดูยอดคงเหลือได้ที่แถบสถานะหน้าหลัก)</td>
+        </tr>
+        <tr>
+          <td><strong>ถ้าใช้โควตา AI ครบแล้ว?</strong></td>
+          <td>ระบบจะพักเฉพาะฟีเจอร์ AI ชั่วคราว ส่วนการดูรายการของ ค้นหาปกติ เพิ่ม/แก้ไขของ และสแกน QR ยังใช้งานได้ไม่จำกัดตลอดเวลา</td>
+        </tr>
+        <tr>
+          <td><strong>ความเป็นส่วนตัวของรูปภาพ</strong></td>
+          <td>ข้อมูลแยกเฉพาะแต่ละบ้าน รูปภาพล้างพิกัด GPS ก่อนอัปโหลด และเก็บในคลังส่วนตัวที่คนนอกเข้าถึงไม่ได้</td>
+        </tr>
+      </tbody>
+    </table>
+
+  </main>
+</body>
+</html>

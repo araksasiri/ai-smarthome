@@ -305,6 +305,7 @@
         <button class="seg-btn" id="nav-room" onclick="switchView('room')">ช่วยจัดห้องรก</button>
       </nav>
       <div style="display:flex; gap:6px; align-items:center;">
+        <a class="btn btn-ghost btn-sm" href="/guide" target="_blank" rel="noopener" title="คู่มือการใช้งานระบบ" style="text-decoration:none; white-space:nowrap;">📖 คู่มือ</a>
         <button class="btn btn-ghost btn-sm" id="btn-family-modal" onclick="openFamilyOrAuthModal()" title="บัญชีและสมาชิกในบ้าน" style="white-space:nowrap;">👤 เข้าสู่ระบบ</button>
         <button class="btn btn-outline btn-sm header-qr-btn" onclick="openQrScanner()" title="สแกน QR ข้างกล่อง">📷 QR</button>
         <button class="btn btn-primary btn-sm" onclick="openAddModal()">＋ เพิ่มของ</button>
@@ -750,8 +751,9 @@
         </div>
         <div id="auth-error" class="warn-box" style="display:none; margin-bottom:12px;"></div>
         <button type="submit" class="btn btn-primary" id="auth-submit-btn" style="width:100%;">เข้าสู่ระบบ</button>
-        <div id="auth-forgot-link-wrap" style="text-align:center; margin-top:10px;">
+        <div id="auth-forgot-link-wrap" style="display:flex; justify-content:center; gap:10px; flex-wrap:wrap; margin-top:10px;">
           <button type="button" class="btn btn-ghost btn-sm" onclick="toggleForgotPasswordBox(true)" style="font-size:12px; color:var(--brand);">🔑 ลืมรหัสผ่าน?</button>
+          <a href="/guide" target="_blank" rel="noopener" class="btn btn-ghost btn-sm" style="font-size:12px; color:var(--muted); text-decoration:none;">📖 คู่มือเริ่มต้นใช้งาน</a>
         </div>
       </form>
       <div id="auth-forgot-box" style="display:none;">
