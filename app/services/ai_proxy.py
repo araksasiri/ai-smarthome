@@ -3,6 +3,13 @@ from typing import Any
 from pydantic import BaseModel, Field
 from app.core.config import settings
 from app.services.store_links import build_store_links
+from app.services.playbook_service import (
+    build_makeover_visual_directive,
+    build_pass1_playbook_prompt,
+    build_pass2_playbook_prompt,
+    resolve_profile,
+    resolve_room_rule,
+)
 
 
 class ExtractedItem(BaseModel):
@@ -29,7 +36,7 @@ class RecommendedGearAI(BaseModel):
     quantity: int = Field(default=1, ge=1, le=20)
     size_hint: str = "ขนาดกลาง"
     reason: str = "ช่วยจัดระเบียบและประหยัดพื้นที่"
-    estimated_price_thb: int = Field(default=199, ge=10, le=50000)
+    estimated_price_thb: int = Field(default=199, ge=0, le=50000)
     search_query: str = ""
 
 
@@ -48,13 +55,18 @@ class RoomInventoryAudit(BaseModel):
     zones: list[ZoneAuditItem] = Field(default_factory=list)
     permanent_constraints: list[str] = Field(default_factory=list)
     available_wall_or_floor_spaces: list[str] = Field(default_factory=list)
+    out_of_place_items: list[str] = Field(default_factory=list)
+    flat_surface_issues: list[str] = Field(default_factory=list)
     total_items_detected: int = Field(default=0, ge=0, le=200)
 
 
 class RoomAnalysisAIOutput(BaseModel):
     clutter_score: int = Field(default=70, ge=0, le=100)
+    flat_surface_score: int = Field(default=55, ge=0, le=100)
     summary: str
     steps: list[str]
+    out_of_place_items: list[str] = Field(default_factory=list)
+    diy_zero_baht_tips: list[str] = Field(default_factory=list)
     extracted_items: list[ExtractedItem]
     recommended_gear: list[RecommendedGearAI] = Field(default_factory=list)
     phase2_gear: list[RecommendedGearAI] = Field(default_factory=list)
@@ -65,6 +77,8 @@ class RoomAnalysisResponse(BaseModel):
     model_used: str
     budget_thb: int = 1500
     room_style: str = "มินิมอล สบายตา"
+    organizing_profile: str = "visible_detailed"
+    organizing_profile_label: str = "เห็นชัด แยกหมวดเป๊ะ (สายระบบ)"
     room_purpose: str = "ห้องเก็บของ / อเนกประสงค์"
     permanent_items: str = ""
     analysis_mode: str = "standard"
@@ -72,8 +86,11 @@ class RoomAnalysisResponse(BaseModel):
     phase2_total_thb: int = 0
     budget_sufficiency_note: str = ""
     clutter_score: int = Field(default=70, ge=0, le=100)
+    flat_surface_score: int = Field(default=55, ge=0, le=100)
     summary: str
     steps: list[str]
+    out_of_place_items: list[str] = Field(default_factory=list)
+    diy_zero_baht_tips: list[str] = Field(default_factory=list)
     inventory_zones: list[ZoneAuditItem] = Field(default_factory=list)
     extracted_items: list[ExtractedItem]
     recommended_gear: list[RecommendedGear] = Field(default_factory=list)
@@ -308,6 +325,8 @@ def audit_room_with_vision_ai(
             ],
             permanent_constraints=["ตู้กระจก", "ม้านั่งไม้ยาว", "ปริ้นเตอร์"],
             available_wall_or_floor_spaces=["พื้นที่เหนือตู้กระจก", "ใต้ม้านั่งไม้ยาว", "ผนังว่างด้านขวา"],
+            out_of_place_items=["กล่องพัสดุเปล่าค้างปี (ควรคัดทิ้ง/รีไซเคิล)", "สายชาร์จเก่าไม่ทราบเครื่อง (ควรย้ายไปรวมกล่องไอที)"],
+            flat_surface_issues=["มีของวางซ้อนบนม้านั่งไม้และพื้นทางเดิน"],
             total_items_detected=12,
         )
         return mock_audit, "mock-local-dev"
@@ -342,8 +361,11 @@ def audit_room_with_vision_ai(
         "(items_found), ปริมาณโดยประมาณเป็นลิตรหรือจำนวนกอง/กล่อง (estimated_volume), และสาเหตุที่รก (clutter_cause)\n"
         "2) permanent_constraints: รายการเฟอร์นิเจอร์ถาวรหรือของชิ้นใหญ่ที่ควรคงไว้ในห้อง (เช่น ตู้กระจก กระเป๋าเดินทาง ปริ้นเตอร์ ม้านั่ง โต๊ะด้านหลัง)\n"
         "3) available_wall_or_floor_spaces: พื้นที่ว่างที่ยังใช้ประโยชน์ได้ เช่น พื้นที่เหนือตู้ ผนังว่างด้านซ้าย/ขวา ใต้โต๊ะ/ใต้ม้านั่ง\n"
-        "4) total_items_detected: จำนวนกลุ่มสิ่งของ/ภาชนะที่นับได้รวมทั้งห้อง\n"
-        "ตอบเป็น JSON ภาษาไทยเท่านั้น"
+        "4) out_of_place_items: รายการ 'ของผิดห้อง' ที่ไม่เกี่ยวกับหน้าที่ของห้องนี้ พร้อมวงเล็บสั้นๆ ว่าควรย้ายไปห้องไหนหรือคัดทิ้ง (ถ้าไม่มีให้ใส่ [])\n"
+        "5) flat_surface_issues: จุดที่มีของวางค้างบนพื้น โต๊ะ หรือเคาน์เตอร์จนกีดขวางพื้นที่แนวราบ (เช่น บนโต๊ะทำงาน พื้นทางเดิน หัวเตียง)\n"
+        "6) total_items_detected: จำนวนกลุ่มสิ่งของ/ภาชนะที่นับได้รวมทั้งห้อง\n"
+        + build_pass1_playbook_prompt(clean_purpose)
+        + "ตอบเป็น JSON ภาษาไทยเท่านั้น"
     )
     pass1_raw, used_model = _call_vision_with_fallback(client, target_model, image_parts + [pass1_prompt], RoomInventoryAudit, 0.15)
     audit = RoomInventoryAudit.model_validate(json.loads(pass1_raw or "{}"))
@@ -363,6 +385,7 @@ def analyze_room_with_vision_ai(
     floorplan_bytes: bytes | None = None,
     precomputed_audit: RoomInventoryAudit | None = None,
     user_corrections: str = "",
+    organizing_profile: str = "visible_detailed",
 ) -> RoomAnalysisResponse:
     """2-Stage Vision Pipeline with optional Human-in-the-Loop Pass 1 audit & 2D floorplan."""
     rooms_list = available_rooms or ["ห้องนอน", "ห้องทำงาน", "ห้องนั่งเล่น", "ห้องครัว", "ห้องเก็บของ"]
@@ -371,6 +394,10 @@ def analyze_room_with_vision_ai(
     clean_dims = (room_dimensions or "").strip()
     clean_corr = (user_corrections or "").strip()
     mode_norm = "deep" if (analysis_mode or "").strip().lower() == "deep" else "standard"
+    prof_key, prof_cfg = resolve_profile(organizing_profile)
+    prof_label = prof_cfg.get("label", prof_key)
+    _, room_rule = resolve_room_rule(clean_purpose)
+    is_zero_baht = int(budget_thb) <= 0
 
     if not settings.gemini_api_key:
         audit = precomputed_audit or audit_room_with_vision_ai(
@@ -404,28 +431,38 @@ def analyze_room_with_vision_ai(
                 search_query="กล่องผ้าจัดระเบียบพับได้มีฝาปิด",
             ),
         ]
-        enriched, total = _attach_store_links_and_total(mock_gear)
+        enriched, total = ([], 0) if is_zero_baht else _attach_store_links_and_total(mock_gear)
         enriched_p2, total_p2 = _attach_store_links_and_total(mock_phase2)
+        mock_diy = list(room_rule.get("diy_zero_baht", [])) or [
+            "ใช้กล่องรองเท้าหรือกล่องพัสดุตัดเป็นช่องแบ่งในลิ้นชักแทนการซื้อตัวแบ่งสำเร็จรูป",
+            "ใช้ถาดที่มีในบ้านเป็น 'ถาดจำกัดเขต 10-15%' บนโต๊ะเพื่อคุมพื้นที่แนวราบให้โล่ง",
+        ]
         return RoomAnalysisResponse(
             model_used="mock-local-dev",
             budget_thb=budget_thb,
             room_style=room_style,
+            organizing_profile=prof_key,
+            organizing_profile_label=prof_label,
             room_purpose=clean_purpose,
             permanent_items=clean_permanent,
             analysis_mode=mode_norm,
             estimated_total_thb=total,
             phase2_total_thb=total_p2,
             budget_sufficiency_note=(
-                f"โหมดทดสอบ: งบ {budget_thb:,} บาทครอบคลุมการเคลียร์พื้นที่หลัก (~70% ของห้อง) "
-                f"ส่วนเฟส 2 อีก ~{total_p2:,} บาทช่วยเก็บรายละเอียดส่วนที่เหลือ"
+                "โหมดงบ 0 บาท (ทดสอบ): คัดออก 3 กอง + ย้ายของผิดห้อง + DIY กล่องในบ้านช่วยเคลียร์พื้นที่ได้ ~60-70% โดยไม่ต้องซื้อเพิ่ม"
+                if is_zero_baht
+                else f"โหมดทดสอบ: งบ {budget_thb:,} บาทครอบคลุมการเคลียร์พื้นที่หลัก (~70% ของห้อง) ส่วนเฟส 2 อีก ~{total_p2:,} บาทช่วยเก็บรายละเอียดส่วนที่เหลือ"
             ),
             clutter_score=76,
-            summary=f"โหมดทดสอบ ({clean_purpose} • งบ {budget_thb:,} บาท): พบของสะสม {len(audit.zones)} โซนหลัก แนะนำเพิ่มชั้นวางแนวตั้งและกล่องใสซ้อนกัน",
+            flat_surface_score=45,
+            summary=f"โหมดทดสอบ ({clean_purpose} • {prof_label} • งบ {budget_thb:,} บาท): เริ่มจากคัดออก 3 กอง ย้ายของผิดห้อง และเคลียร์พื้นที่แนวราบ",
             steps=[
-                "แยกของที่ไม่ได้ใช้/ทิ้งออกก่อนเพื่อลดปริมาณของลง 20%",
-                "ตั้งชั้นวางของเหล็กในจุดผนังว่าง โดยเว้นเฟอร์นิเจอร์เดิมที่ห้ามย้ายไว้ตามตำแหน่งเดิม",
-                "จัดของลงกล่องใสมีฝาล็อก 50 ลิตร 4 ใบ พร้อมติด QR Code รหัสกล่อง",
+                "คัดออก 3 กอง (เก็บใช้จริง 80% / กล่องความทรงจำ-สำรอง 20% / ปล่อยต่อ-บริจาค-ทิ้ง) เพื่อลดปริมาณของก่อนจัดเก็บ",
+                "ย้ายของผิดห้องออกและเคลียร์พื้นผิวแนวราบ (พื้น/โต๊ะ) ให้โล่ง เหลือเฉพาะถาดจำกัดเขต 10-15%",
+                "จัดกลุ่มของตามสไตล์ " + prof_label + " พร้อมติดป้ายชื่อหรือ QR Code รหัสกล่อง",
             ],
+            out_of_place_items=audit.out_of_place_items,
+            diy_zero_baht_tips=mock_diy,
             inventory_zones=audit.zones,
             extracted_items=[
                 ExtractedItem(
@@ -475,25 +512,33 @@ def analyze_room_with_vision_ai(
         f"ผลการสำรวจปริมาณของจริงจาก Pass 1:\n{audit_json}\n"
         f"{corr_block}\n"
         "งานของคุณคือวางแผนจัดเก็บให้ครบทุกโซน (รวมถึงโซน/เฟอร์นิเจอร์ที่เจ้าของห้องระบุเพิ่มเติมว่าถูกบังในภาพ) โดย:\n"
-        "1) clutter_score (0-100) และ summary: สรุปภาพรวมปัญหาของห้องและแนวทางหลักสำหรับห้องประเภทนี้ (1-2 ประโยค)\n"
-        "2) steps: แผนจัดห้อง 4-6 ขั้นตอนเรียงลำดับ เชื่อมโยงข้ามมุมและระบุชื่อโซนชัดเจนว่าย้ายของจากโซนไหนไปเก็บโซนไหน "
+        "1) clutter_score (0-100), flat_surface_score (0-100 คะแนนความโล่งของพื้น/โต๊ะ/เคาน์เตอร์ ยิ่งสูงยิ่งโล่ง), และ summary: สรุปภาพรวมปัญหาของห้องและแนวทางหลักที่สอดคล้องกับสไตล์คนอยู่ (1-2 ประโยค)\n"
+        "2) steps: แผนจัดห้อง 4-6 ขั้นตอนเรียงลำดับ โดยขั้นแรกต้องเริ่มจากการคัดออก 3 กอง (เก็บ/ย้าย/ปล่อยต่อ-ทิ้ง) และย้ายของผิดห้อง เชื่อมโยงข้ามมุมระบุชื่อโซนชัดเจน "
         "โดยห้ามแนะนำให้วางชั้นใหม่ทับหรือบังเฟอร์นิเจอร์ถาวรหรือเฟอร์นิเจอร์ที่ซ่อนอยู่ด้านหลัง\n"
-        f"3) extracted_items: รายการกลุ่มสิ่งของสำคัญที่พบใน Pass 1 เพื่อให้เจ้าของห้องติ๊กจดลงแอป (แนะนำ 8-15 รายการ ให้ครอบคลุมของส่วนใหญ่ในห้อง) โดยเลือก suggested_room จาก {rooms_list}\n"
-        "4) recommended_gear (เฟส 1 — ซื้อทันทีตามงบ): เลือกอุปกรณ์จัดเก็บ 3-8 รายการที่มีจำนวนชิ้น (quantity) สอดคล้องกับปริมาณของจริงใน Pass 1 และคำยืนยันเพิ่มเติม "
-        f"(เช่น ถ้ามีของหลายกองหรือมีโต๊ะซ่อนด้านหลังให้เผื่อกล่องให้พอจริง ไม่ใช่แค่ 1 ใบ) โดยคุมราคารวมเฟส 1 ไม่เกินงบ {budget_thb} บาท\n"
-        "5) phase2_gear (เฟส 2 — ตัวเลือกเสริมถ้าของล้นงบ): หากงบเฟส 1 ยังเก็บของจาก Pass 1 ได้ไม่หมดทั้งห้อง ให้ระบุอุปกรณ์ที่ควรซื้อเพิ่มในเฟส 2 (0-4 รายการ) "
-        "แต่ถ้างบเฟส 1 เพียงพอเก็บหมดแล้วให้ใส่ []\n"
-        "6) budget_sufficiency_note: ประเมินตรงไปตรงมา 1-2 ประโยคว่างบนี้เก็บของได้กี่เปอร์เซ็นต์ของห้อง และควรจัดโซนไหนก่อน\n"
-        "ตอบเป็น JSON ภาษาไทยเท่านั้น พร้อม size_hint และ search_query สั้นกระชับ"
+        "3) out_of_place_items: รายการของผิดห้องที่พบและควรย้ายไปห้องอื่นหรือคัดทิ้ง (0-6 รายการ)\n"
+        "4) diy_zero_baht_tips: ไอเดียจัดระเบียบงบ 0 บาทที่ใช้ของที่มีในบ้านจริง (2-4 ข้อ เช่น ดัดแปลงกล่องพัสดุ/กล่องรองเท้า/ขวดพลาสติก/กฎถาด 10-15%/ทริกไม้แขวนกลับด้าน 6 เดือน)\n"
+        f"5) extracted_items: รายการกลุ่มสิ่งของสำคัญที่พบใน Pass 1 เพื่อให้เจ้าของห้องติ๊กจดลงแอป (แนะนำ 8-15 รายการ ให้ครอบคลุมของส่วนใหญ่ในห้อง) โดยเลือก suggested_room จาก {rooms_list}\n"
+        "6) recommended_gear (เฟส 1): " + (
+            "เนื่องจากเลือกงบ 0 บาท ให้ส่ง [] เสมอ (ห้ามแนะนำซื้อของในเฟส 1)\n"
+            if is_zero_baht
+            else f"เลือกอุปกรณ์จัดเก็บ 3-8 รายการที่สอดคล้องกับสไตล์คนอยู่และปริมาณของจริงใน Pass 1 โดยคุมราคารวมเฟส 1 ไม่เกินงบ {budget_thb} บาท\n"
+        )
+        + "7) phase2_gear (เฟส 2 — ตัวเลือกเสริมเผื่ออนาคต): หากยังต้องการอุปกรณ์เพิ่มภายหลัง (0-4 รายการ) ให้ระบุไว้ที่นี่ ถ้าไม่จำเป็นให้ใส่ []\n"
+        "8) budget_sufficiency_note: ประเมินตรงไปตรงมา 1-2 ประโยคว่าแผนงบนี้เคลียร์ห้องได้กี่เปอร์เซ็นต์ และควรเริ่มโซนไหนก่อน\n"
+        + build_pass2_playbook_prompt(budget_thb, prof_key, clean_purpose)
+        + "ตอบเป็น JSON ภาษาไทยเท่านั้น พร้อม size_hint และ search_query สั้นกระชับ"
     )
     pass2_raw, used_model = _call_vision_with_fallback(client, target_model, image_parts + [pass2_prompt], RoomAnalysisAIOutput, 0.2)
     parsed = RoomAnalysisAIOutput.model_validate(json.loads(pass2_raw or "{}"))
-    enriched, total = _attach_store_links_and_total(parsed.recommended_gear)
+    enriched, total = ([], 0) if is_zero_baht else _attach_store_links_and_total(parsed.recommended_gear)
     enriched_p2, total_p2 = _attach_store_links_and_total(parsed.phase2_gear)
+    merged_out_of_place = parsed.out_of_place_items or audit.out_of_place_items
     return RoomAnalysisResponse(
         model_used=used_model,
         budget_thb=budget_thb,
         room_style=room_style,
+        organizing_profile=prof_key,
+        organizing_profile_label=prof_label,
         room_purpose=clean_purpose,
         permanent_items=clean_permanent,
         analysis_mode=mode_norm,
@@ -501,8 +546,11 @@ def analyze_room_with_vision_ai(
         phase2_total_thb=total_p2,
         budget_sufficiency_note=parsed.budget_sufficiency_note,
         clutter_score=parsed.clutter_score,
+        flat_surface_score=parsed.flat_surface_score,
         summary=parsed.summary,
         steps=parsed.steps,
+        out_of_place_items=merged_out_of_place,
+        diy_zero_baht_tips=parsed.diy_zero_baht_tips,
         inventory_zones=audit.zones,
         extracted_items=parsed.extracted_items,
         recommended_gear=enriched,
@@ -522,6 +570,8 @@ def generate_room_makeover_image(
     room_dimensions: str = "",
     user_corrections: str = "",
     floorplan_bytes: bytes | None = None,
+    budget_thb: int = 1500,
+    organizing_profile: str = "visible_detailed",
 ) -> tuple[bytes | None, str, str]:
     """Generates a realistic After visualization for the selected angle using all room angles as spatial context."""
     if not settings.gemini_api_key:
@@ -578,7 +628,8 @@ def generate_room_makeover_image(
         + (f"Room dimensions: {room_dimensions}. " if room_dimensions.strip() else "")
         + (f"MUST KEEP these permanent/hidden items/furniture in their real depth positions (do not push foreground furniture flush against the back wall if a table/item exists behind it): {permanent_items}. " if permanent_items.strip() else "")
         + (f"Owner's verified spatial corrections (MUST RESPECT): {user_corrections}. " if user_corrections.strip() else "")
-        + f"Style: '{room_style}'. Cross-angle organizing plan: {steps_text}. "
+        + f"Style: '{room_style}'. Organizing directive: {build_makeover_visual_directive(budget_thb, organizing_profile, room_purpose)} "
+        + f"Cross-angle organizing plan: {steps_text}. "
         "Do NOT draw any text, numbers, arrows, or labels onto the photo itself. "
         "Photorealistic, natural lighting, achievable in real life."
     )

@@ -32,7 +32,7 @@ STATIC_DIR = BASE_DIR / "static"
 templates = Jinja2Templates(directory=str(BASE_DIR / "templates"))
 
 limiter = Limiter(key_func=get_remote_address)
-app = FastAPI(title="AI SmartHome Web App", version="4.2.0")
+app = FastAPI(title="AI SmartHome Web App", version="4.3.0")
 app.state.limiter = limiter
 app.add_exception_handler(RateLimitExceeded, _rate_limit_exceeded_handler)
 
@@ -79,14 +79,14 @@ async def user_guide(request: Request):
 
 @app.get("/healthz")
 def healthz():
-    return {"status": "ok", "version": "4.2.0"}
+    return {"status": "ok", "version": "4.3.0"}
 
 
 @app.get("/api/status")
 def api_status(request: Request):
     qr_base = (settings.public_base_url or str(request.base_url)).rstrip("/")
     return {
-        "version": "4.2.0",
+        "version": "4.3.0",
         "auth_enabled": True,
         "db_mode": "supabase" if store.use_supabase else "local_json",
         "ai_mode": settings.ai_vision_model if settings.gemini_api_key else "mock_local",
@@ -587,6 +587,7 @@ async def api_analyze_room(
     floorplan: UploadFile | None = File(None),
     budget_thb: int = Form(1500),
     room_style: str = Form("มินิมอล สบายตา"),
+    organizing_profile: str = Form("visible_detailed"),
     room_purpose: str = Form("ห้องเก็บของ / อเนกประสงค์"),
     permanent_items: str = Form(""),
     room_dimensions: str = Form(""),
@@ -628,7 +629,7 @@ async def api_analyze_room(
         except Exception:
             precomputed_audit = None
 
-    safe_budget = max(300, min(budget_thb, 50000))
+    safe_budget = max(0, min(budget_thb, 50000))
     clean_style = room_style.strip() or "มินิมอล สบายตา"
     clean_purpose = room_purpose.strip() or "ห้องเก็บของ / อเนกประสงค์"
     clean_permanent = permanent_items.strip()
@@ -651,6 +652,7 @@ async def api_analyze_room(
         floorplan_bytes,
         precomputed_audit,
         clean_corr,
+        organizing_profile.strip() or "visible_detailed",
     )
     before_paths: list[str] = []
     before_urls: list[str] = []
@@ -679,6 +681,8 @@ async def api_room_makeover(
     steps_text: str = Form(""),
     gear_text: str = Form(""),
     room_style: str = Form("มินิมอล สบายตา"),
+    organizing_profile: str = Form("visible_detailed"),
+    budget_thb: int = Form(1500),
     room_purpose: str = Form("ห้องเก็บของ / อเนกประสงค์"),
     permanent_items: str = Form(""),
     room_dimensions: str = Form(""),
@@ -732,6 +736,8 @@ async def api_room_makeover(
         room_dimensions.strip(),
         user_corrections.strip(),
         floorplan_bytes,
+        max(0, min(budget_thb, 50000)),
+        organizing_profile.strip() or "visible_detailed",
     )
     if not img_bytes:
         raise HTTPException(status_code=422, detail=msg)

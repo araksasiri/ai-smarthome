@@ -445,6 +445,7 @@
         <div class="field" style="margin-bottom:0;">
           <label>งบประมาณอุปกรณ์จัดเก็บ</label>
           <select id="room-budget" class="select">
+            <option value="0">งบ 0 บาท — คัดออก 3 กอง + DIY ของในบ้านก่อนซื้อ</option>
             <option value="1000">ประหยัด — ไม่เกิน 1,000 บาท</option>
             <option value="2000" selected>คุ้มค่า — ไม่เกิน 2,000 บาท</option>
             <option value="3500">จัดเต็ม — ไม่เกิน 3,500 บาท</option>
@@ -462,6 +463,16 @@
         </div>
       </div>
 
+      <div class="field" style="margin:12px 0 10px;">
+        <label>🧠 สไตล์คนอยู่ (เลือกให้ตรงนิสัย จะได้ไม่กลับมารกซ้ำ)</label>
+        <select id="room-profile" class="select">
+          <option value="visible_detailed" selected>เห็นชัด แยกหมวดเป๊ะ (สายระบบ — กล่องใส + ป้ายชื่อ/QR)</option>
+          <option value="hidden_detailed">เรียบปิดทึบ แยกย่อย (สายมินิมอล — กล่องทึบมีฝา ภายนอกโล่ง)</option>
+          <option value="visible_simple">เห็นชัด หยิบง่าย ไม่แยกย่อย (สายขี้ลืม — ตะกร้าเปิด โยนเก็บง่าย)</option>
+          <option value="senior_friendly">บ้านผู้สูงอายุ (เน้นสะดวก ปลอดภัย — วางระดับเอว-สายตา เคลียร์พื้น 100%)</option>
+        </select>
+      </div>
+
       <div class="room-context-grid">
         <div class="field" style="margin-bottom:0;">
           <label>ประเภท / เป้าหมายของห้องนี้</label>
@@ -471,6 +482,7 @@
             <option value="ห้องนอน">ห้องนอน</option>
             <option value="ห้องนั่งเล่น">ห้องนั่งเล่น</option>
             <option value="ห้องครัว / เตรียมอาหาร">ห้องครัว / เตรียมอาหาร</option>
+            <option value="ตู้เสื้อผ้า / มุมแต่งตัว">ตู้เสื้อผ้า / มุมแต่งตัว</option>
           </select>
         </div>
         <div class="field" style="margin-bottom:0;">
@@ -535,9 +547,11 @@
 
       <div id="room-result" style="display:none; margin-top:20px; border-top:1px solid var(--border); padding-top:20px;">
         <div class="tip-box" id="room-summary"></div>
+        <div id="room-playbook-alerts" style="display:none; margin-bottom:14px;"></div>
         <div id="room-zones-wrap" style="display:none; margin-bottom:16px;"></div>
         <h3 style="margin:0 0 10px; font-size:16px;">แผนจัดห้องทีละขั้นตอน</h3>
         <div id="room-steps"></div>
+        <div id="room-diy-wrap" style="display:none; margin-top:14px;"></div>
 
         <div class="budget-banner" id="room-budget-banner" style="display:none;"></div>
         <div id="room-budget-note" style="display:none; margin:0 0 12px;"></div>
@@ -2655,7 +2669,9 @@
       `).join('');
       const pills = [
         ...(pendingAuditObj?.permanent_constraints || []).map(x => `<span class="audit-pill">📌 ${x}</span>`),
-        ...(pendingAuditObj?.available_wall_or_floor_spaces || []).map(x => `<span class="audit-pill">🟩 ว่าง: ${x}</span>`)
+        ...(pendingAuditObj?.available_wall_or_floor_spaces || []).map(x => `<span class="audit-pill">🟩 ว่าง: ${x}</span>`),
+        ...(pendingAuditObj?.out_of_place_items || []).map(x => `<span class="audit-pill" style="background:#fef2f2;color:#b91c1c;border-color:#fecaca;">🚫 ผิดห้อง: ${x}</span>`),
+        ...(pendingAuditObj?.flat_surface_issues || []).map(x => `<span class="audit-pill" style="background:#fffbeb;color:#b45309;border-color:#fde68a;">🧹 แนวราบ: ${x}</span>`)
       ];
       document.getElementById('audit-review-pills').innerHTML = pills.join('') || '<span class="audit-pill">-</span>';
       reviewBox.scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -2669,6 +2685,7 @@
 
       const budgetVal = document.getElementById('room-budget').value;
       const styleVal = document.getElementById('room-style').value;
+      const profileVal = document.getElementById('room-profile')?.value || 'visible_detailed';
       const purposeVal = document.getElementById('room-purpose').value;
       const permanentVal = document.getElementById('room-permanent').value.trim();
       const dimsVal = getRoomDimensionsText();
@@ -2676,6 +2693,7 @@
       const isDeep = document.getElementById('room-deep-mode').checked;
       fd.append('budget_thb', budgetVal);
       fd.append('room_style', styleVal);
+      fd.append('organizing_profile', profileVal);
       fd.append('room_purpose', purposeVal);
       fd.append('permanent_items', permanentVal);
       fd.append('room_dimensions', dimsVal);
@@ -2745,6 +2763,8 @@
       fd.append('steps_text', lastRoomSteps.join('||'));
       fd.append('gear_text', lastRoomGear.join('||'));
       fd.append('room_style', document.getElementById('room-style').value);
+      fd.append('organizing_profile', document.getElementById('room-profile')?.value || 'visible_detailed');
+      fd.append('budget_thb', document.getElementById('room-budget')?.value || '1500');
       fd.append('room_purpose', document.getElementById('room-purpose').value);
       fd.append('permanent_items', document.getElementById('room-permanent').value.trim());
       fd.append('room_dimensions', getRoomDimensionsText());
@@ -3011,7 +3031,23 @@
       const modeBadge = data.analysis_mode === 'deep'
         ? `<span class="box-tag" style="margin-left:6px; background:#e0f2fe; color:#0369a1;">🔬 Deep (${data.model_used || 'Pro'})</span>`
         : (data.model_used ? `<span class="box-tag" style="margin-left:6px;">${data.model_used}</span>` : '');
-      document.getElementById('room-summary').innerHTML = `<strong>ระดับความรก ${data.clutter_score}%:</strong> ${data.summary} ${modeBadge}`;
+      const flatBadge = typeof data.flat_surface_score === 'number'
+        ? `<span class="box-tag" style="margin-left:6px; background:#ecfdf5; color:#047857;">🧹 พื้นที่แนวราบโล่ง ${data.flat_surface_score}%</span>`
+        : '';
+      const profBadge = data.organizing_profile_label
+        ? `<span class="box-tag" style="margin-left:6px; background:#f5f3ff; color:#6d28d9;">🧠 ${data.organizing_profile_label}</span>`
+        : '';
+      document.getElementById('room-summary').innerHTML = `<strong>ระดับความรก ${data.clutter_score}%:</strong> ${data.summary} ${flatBadge} ${profBadge} ${modeBadge}`;
+
+      const alertsEl = document.getElementById('room-playbook-alerts');
+      const oop = data.out_of_place_items || [];
+      if (oop.length) {
+        alertsEl.style.display = 'block';
+        alertsEl.innerHTML = `<div class="tip-box" style="margin:0; background:#fef2f2; border-color:#fecaca; color:#991b1b;"><strong>🚫 ตรวจพบของผิดห้องที่ควรย้ายออก / คัดทิ้ง (${oop.length} รายการ):</strong><ul style="margin:6px 0 0; padding-left:18px;">${oop.map(item => `<li>${item}</li>`).join('')}</ul></div>`;
+      } else {
+        alertsEl.style.display = 'none';
+        alertsEl.innerHTML = '';
+      }
 
       const zonesWrap = document.getElementById('room-zones-wrap');
       const zones = data.inventory_zones || [];
@@ -3039,9 +3075,24 @@
 
       document.getElementById('room-steps').innerHTML = lastRoomSteps.map((s, i) => `<div class="step-card"><strong>${i+1}.</strong><span>${s}</span></div>`).join('');
 
+      const diyWrap = document.getElementById('room-diy-wrap');
+      const diyTips = data.diy_zero_baht_tips || [];
+      const isZeroMode = Number(data.budget_thb ?? fallbackBudget ?? 1500) === 0;
+      if (diyTips.length) {
+        diyWrap.style.display = 'block';
+        diyWrap.innerHTML = `<div class="tip-box" style="margin:0; background:#f0fdf4; border-color:#bbf7d0; color:#14532d;"><strong>♻️ ไอเดียจัดระเบียบงบ 0 บาท (DIY จากของในบ้าน):</strong><ul style="margin:6px 0 0; padding-left:18px;">${diyTips.map(t => `<li>${t}</li>`).join('')}</ul></div>`;
+      } else {
+        diyWrap.style.display = 'none';
+        diyWrap.innerHTML = '';
+      }
+
       const banner = document.getElementById('room-budget-banner');
       const gearEl = document.getElementById('room-gear');
-      if (gear.length) {
+      if (isZeroMode && !gear.length) {
+        banner.style.display = 'flex';
+        banner.innerHTML = `<span>♻️ โหมดงบ 0 บาท — เน้นคัดออก 3 กอง + ย้ายของผิดห้อง + DIY ของในบ้านก่อนซื้อใหม่</span><span>งบเฟส 1: ฿0</span>`;
+        gearEl.innerHTML = '';
+      } else if (gear.length) {
         banner.style.display = 'flex';
         banner.innerHTML = `
           <span>🛒 อุปกรณ์จัดเก็บแนะนำ (${gear.length} รายการ • สไตล์ ${data.room_style || ''})</span>
