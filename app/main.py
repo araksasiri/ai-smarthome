@@ -4,7 +4,7 @@ from fastapi import Depends, FastAPI, File, Form, Header, HTTPException, Request
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from pydantic import BaseModel
 from fastapi.concurrency import run_in_threadpool
-from fastapi.responses import FileResponse, HTMLResponse, Response
+from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 from slowapi import Limiter, _rate_limit_exceeded_handler
@@ -32,9 +32,23 @@ STATIC_DIR = BASE_DIR / "static"
 templates = Jinja2Templates(directory=str(BASE_DIR / "templates"))
 
 limiter = Limiter(key_func=get_remote_address)
-app = FastAPI(title="AI SmartHome Web App", version="4.3.5")
+_MAKEOVER_RATE_LIMIT = f"{max(settings.ai_makeover_daily_limit, 5)}/day"
+_VISION_RATE_LIMIT = f"{max(settings.ai_daily_quota_per_household, 20)}/day"
+app = FastAPI(title="AI SmartHome Web App", version="4.3.6")
 app.state.limiter = limiter
-app.add_exception_handler(RateLimitExceeded, _rate_limit_exceeded_handler)
+
+
+async def _custom_rate_limit_handler(request: Request, exc: RateLimitExceeded):
+    return JSONResponse(
+        status_code=429,
+        content={
+            "detail": f"ใช้งานเกินโควตาที่กำหนด ({exc.detail}) กรุณารอรีเซ็ตหรือปรับค่าโควตาใน .env / Render",
+            "error": f"Rate limit exceeded: {exc.detail}",
+        },
+    )
+
+
+app.add_exception_handler(RateLimitExceeded, _custom_rate_limit_handler)
 
 UPLOADS_DIR.mkdir(parents=True, exist_ok=True)
 STATIC_DIR.mkdir(parents=True, exist_ok=True)
@@ -79,14 +93,14 @@ async def user_guide(request: Request):
 
 @app.get("/healthz")
 def healthz():
-    return {"status": "ok", "version": "4.3.5"}
+    return {"status": "ok", "version": "4.3.6"}
 
 
 @app.get("/api/status")
 def api_status(request: Request):
     qr_base = (settings.public_base_url or str(request.base_url)).rstrip("/")
     return {
-        "version": "4.3.5",
+        "version": "4.3.6",
         "auth_enabled": True,
         "db_mode": "supabase" if store.use_supabase else "local_json",
         "ai_mode": settings.ai_vision_model if settings.gemini_api_key else "mock_local",
@@ -523,7 +537,7 @@ def api_delete_room_analysis(
 
 
 @app.post("/api/ai/audit-room")
-@limiter.limit("15/day")
+@limiter.limit(_VISION_RATE_LIMIT)
 async def api_audit_room(
     request: Request,
     files: list[UploadFile] = File(...),
@@ -580,7 +594,7 @@ async def api_audit_room(
 
 
 @app.post("/api/ai/analyze-room")
-@limiter.limit("10/day")
+@limiter.limit(_VISION_RATE_LIMIT)
 async def api_analyze_room(
     request: Request,
     files: list[UploadFile] = File(...),
@@ -672,7 +686,7 @@ async def api_analyze_room(
 
 
 @app.post("/api/ai/room-makeover")
-@limiter.limit("5/day")
+@limiter.limit(_MAKEOVER_RATE_LIMIT)
 async def api_room_makeover(
     request: Request,
     files: list[UploadFile] | None = File(None),

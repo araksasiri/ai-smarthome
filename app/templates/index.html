@@ -573,7 +573,6 @@
           <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
             <div>
               <strong style="font-size:15px;">✨ จำลองภาพก่อน-หลังจัดเก็บ (AI Before / After)</strong>
-              <div style="font-size:12px; color:var(--muted);">รักษาโครงสร้างห้องเดิม • จำกัดโควตา 5 ภาพ/วัน เพื่อคุมต้นทุน AI</div>
             </div>
             <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
               <select id="makeover-angle-select" class="select" style="width:auto; min-height:34px; padding:5px 10px; font-size:13px;" title="เลือกมุมที่ต้องการจำลองภาพ After"></select>
@@ -2767,7 +2766,7 @@
       }
       if (!res.ok) {
         const err = await res.json();
-        return alert(err.detail || 'สแกนห้องไม่สำเร็จ');
+        return alert(err.detail || err.error || 'สแกนห้องไม่สำเร็จ');
       }
       const data = await res.json();
       pendingAuditObj = data.audit || null;
@@ -2839,7 +2838,7 @@
       }
       if (!res.ok) {
         const err = await res.json();
-        return alert(err.detail || 'วิเคราะห์ไม่สำเร็จ');
+        return alert(err.detail || err.error || 'วิเคราะห์ไม่สำเร็จ');
       }
       const data = await res.json();
       lastAnalysisId = data.analysis_id || '';
@@ -2918,9 +2917,12 @@
       }
       const out = document.getElementById('makeover-output');
       if (!res.ok) {
-        const err = await res.json();
+        let err = {};
+        try { err = await res.json(); } catch (_) {}
+        const msg = err.detail || err.error || `ไม่สามารถสร้างภาพจำลองได้ในขณะนี้ (HTTP ${res.status})`;
         out.style.display = 'block';
-        out.innerHTML = `<div class="tip-box" style="margin-top:12px; background:#fff5f5; color:#b42318;">${err.detail || 'ไม่สามารถสร้างภาพจำลองได้ในขณะนี้'}</div>`;
+        out.innerHTML = `<div class="tip-box" style="margin-top:12px; background:#fff5f5; color:#b42318;"></div>`;
+        out.firstElementChild.textContent = msg;
         return;
       }
       const data = await res.json();
