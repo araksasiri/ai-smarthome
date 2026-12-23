@@ -3228,7 +3228,10 @@
         zonesWrap.innerHTML = '';
       }
 
-      document.getElementById('room-steps').innerHTML = lastRoomSteps.map((s, i) => `<div class="step-card"><strong>${i+1}.</strong><span>${s}</span></div>`).join('');
+      document.getElementById('room-steps').innerHTML = lastRoomSteps.map((s, i) => {
+        const cleanStep = String(s || '').trim().replace(/^\s*(?:ขั้นตอน(?:ที่)?\s*)?\d+[.):\-]\s*/, '');
+        return `<div class="step-card"><strong>${i+1}.</strong><span>${cleanStep}</span></div>`;
+      }).join('');
 
       const diyWrap = document.getElementById('room-diy-wrap');
       const diyTips = data.diy_zero_baht_tips || [];
