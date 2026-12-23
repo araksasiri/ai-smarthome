@@ -575,6 +575,7 @@ def generate_room_makeover_image(
     view_mode: str = "angle",
     master_after_bytes: bytes | None = None,
     master_after_label: str = "",
+    floorplan_layout: str = "",
 ) -> tuple[bytes | None, str, str]:
     """Generates a realistic After visualization for the selected angle using all room angles as spatial context."""
     if not settings.gemini_api_key:
@@ -604,12 +605,19 @@ def generate_room_makeover_image(
 
     contents: list[Any] = []
     if is_iso:
+        if floorplan_bytes:
+            contents.append(
+                "PRIMARY GEOMETRY BLUEPRINT (2D TOP-DOWN FLOORPLAN — 100% STRICT AUTHORITY for room width-to-length ratio, "
+                "exact wall orientation BACK/LEFT/RIGHT/FRONT, exact count & position of doors/windows, and exact furniture placement):"
+            )
+            contents.append(types.Part.from_bytes(data=floorplan_bytes, mime_type="image/jpeg"))
         contents.append(
-            f"ALL ROOM BEFORE PHOTOS ({len(images_list)} angle(s)) — combine ALL angles below into ONE unified 3D Isometric Cutaway room overview:"
+            f"VISUAL APPEARANCE & MATERIAL REFERENCES ({len(images_list)} room photo(s)) — extract ONLY real floor tile texture, "
+            "wall paint color, furniture materials/shapes, and clutter items from these photos; DO NOT override the 2D floorplan's room proportions or door count/positions:"
         )
         for idx, img_b in enumerate(images_list):
             lbl = labels[idx] if idx < len(labels) else f"มุมที่ {idx + 1}"
-            contents.append(f"Room angle photo ({lbl}):")
+            contents.append(f"Material/appearance photo ({lbl}):")
             contents.append(types.Part.from_bytes(data=img_b, mime_type="image/jpeg"))
     else:
         contents.append(
@@ -627,10 +635,9 @@ def generate_room_makeover_image(
                 lbl = labels[idx] if idx < len(labels) else f"มุมที่ {idx + 1}"
                 contents.append(f"Context photo ({lbl}):")
                 contents.append(types.Part.from_bytes(data=img_b, mime_type="image/jpeg"))
-
-    if floorplan_bytes:
-        contents.append("2D TOP-DOWN FLOORPLAN (use this exact room shape, door/window walls, and furniture positions):")
-        contents.append(types.Part.from_bytes(data=floorplan_bytes, mime_type="image/jpeg"))
+        if floorplan_bytes:
+            contents.append("2D TOP-DOWN FLOORPLAN (use this exact room shape, door/window walls, and furniture positions):")
+            contents.append(types.Part.from_bytes(data=floorplan_bytes, mime_type="image/jpeg"))
 
     master_ref_clause = ""
     if master_after_bytes:
@@ -643,14 +650,23 @@ def generate_room_makeover_image(
             "and room organization design shown in the MASTER AFTER DESIGN REFERENCE so every angle belongs to ONE unified room makeover. "
         )
 
+    fp_layout_clause = (
+        f"VERIFIED 2D FLOORPLAN COORDINATES (STRICTLY OBEY EVERY WALL & POSITION): {floorplan_layout.strip()} "
+        if (floorplan_layout or "").strip()
+        else ""
+    )
     if is_iso:
         prompt = (
             "Create a single photorealistic 3D architectural cutaway / isometric dollhouse overview of this ENTIRE organized room ('After' makeover) "
-            "viewed from an elevated 45-degree corner angle with the ceiling and front two walls cleanly cut away so the whole room layout, "
-            "walkways, and every organized zone are clearly visible in ONE cohesive image. "
-            "CRITICAL: Faithfully preserve the real room's floor tiles/wood, wall colors, windows, doors, and permanent furniture from all provided photos and 2D floorplan. "
-            "Do NOT renovate walls or invent unrelated rooms; if any wall was unseen in a single-photo input, keep that unseen side clean and neutral. "
-            f"Storage items/plan to place logically across the room: {gear_text}. "
+            "viewed from an elevated 45-degree corner angle looking from FRONT-RIGHT toward the BACK-LEFT corner. "
+            "STRICT WALL-TO-BLUEPRINT MAPPING: "
+            "1) Keep the room rectangle's exact width-to-length proportion and open floor space ratio strictly matching the 2D floorplan (and room dimensions if given); do NOT compress or shorten the open front floor area. "
+            "2) Top edge of 2D plan = BACK solid wall (upper-right wall in isometric view). Left edge of 2D plan = LEFT solid wall (upper-left wall in isometric view). "
+            "3) Bottom edge (FRONT) and Right edge (RIGHT WALL) = cleanly cut away (or low knee-wall along RIGHT WALL so right-wall furniture sits cleanly against it without blocking the view). "
+            "4) STRAIGHT RECTANGULAR WALLS & EXACT DOOR LOCK: Keep all 4 walls straight (never add weird wall notches or recesses). Draw ONLY the exact number and exact wall position of door(s)/window(s) shown on the 2D floorplan — NEVER duplicate doors or invent a second door. "
+            "5) Use the real photos ONLY for floor tiles, wall paint, furniture look, and clutter items — NEVER let photo perspective override the 2D floorplan layout. "
+            + fp_layout_clause
+            + f"Storage items/plan to place logically across the room: {gear_text}. "
             f"Room purpose: '{room_purpose}'. "
             + (f"Room dimensions: {room_dimensions}. " if room_dimensions.strip() else "")
             + (f"MUST KEEP these permanent/hidden items/furniture in their true positions: {permanent_items}. " if permanent_items.strip() else "")

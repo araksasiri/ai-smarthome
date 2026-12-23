@@ -2078,6 +2078,7 @@
     }
 
     let floorplanFile = null;
+    let floorplanLayoutText = '';
     let pendingAuditObj = null;
     let fpTool = 'draw';
     let fpShape = 'rect'; // 'rect' | 'square' | 'circle' | 'oval'
@@ -2643,17 +2644,79 @@
       renderFpCanvas(true);
     }
 
+    function buildFloorplanLayoutSummary(canvasW, canvasH) {
+      if (!fpItems || !fpItems.length) return '';
+      const pad = 24;
+      const innerW = Math.max(1, canvasW - pad * 2);
+      const innerH = Math.max(1, canvasH - pad * 2);
+      const toPct = (v, max) => Math.max(0, Math.min(100, Math.round((v / max) * 100)));
+      const doors = [];
+      const others = [];
+      fpItems.forEach(it => {
+        const cx = toPct((it.x + it.w / 2) - pad, innerW);
+        const cy = toPct((it.y + it.h / 2) - pad, innerH);
+        const wp = toPct(it.w, innerW);
+        const hp = toPct(it.h, innerH);
+        const wallHints = [];
+        if (cy <= 22) wallHints.push('BACK WALL');
+        else if (cy >= 78) wallHints.push('FRONT WALL');
+        if (cx <= 16) wallHints.push('LEFT WALL');
+        else if (cx >= 84) wallHints.push('RIGHT WALL');
+        const zone = wallHints.length ? wallHints.join(' + ') : `INTERIOR (x=${cx}%, y=${cy}%)`;
+        const desc = `${it.label} at ${zone} [center x=${cx}%, y=${cy}%, size ${wp}%×${hp}%]`;
+        if ((it.label || '').includes('ประตู')) doors.push(desc);
+        else others.push(desc);
+      });
+      const parts = [];
+      const dims = getRoomDimensionsText();
+      if (dims) parts.push(`Room dimensions: ${dims}`);
+      parts.push(`Total doors on blueprint: ${doors.length}${doors.length ? ' -> ' + doors.join('; ') : ' (none drawn)'}`);
+      if (others.length) parts.push(`Furniture/zones (x:0%=LEFT..100%=RIGHT, y:0%=BACK..100%=FRONT): ${others.join('; ')}`);
+      return parts.join(' | ');
+    }
+
     function saveFloorplanSketch() {
       const canvas = document.getElementById('fp-canvas');
+      floorplanLayoutText = buildFloorplanLayoutSummary(canvas.width, canvas.height);
       // Render clean without blue selection border before exporting
       renderFpCanvas(false);
-      canvas.toBlob(blob => {
+      const margin = 34;
+      const outCanvas = document.createElement('canvas');
+      outCanvas.width = canvas.width + margin * 2;
+      outCanvas.height = canvas.height + margin * 2;
+      const octx = outCanvas.getContext('2d');
+      octx.fillStyle = '#ffffff';
+      octx.fillRect(0, 0, outCanvas.width, outCanvas.height);
+      octx.drawImage(canvas, margin, margin);
+      // Stamp clear wall direction markers & dimensions in outer margin for AI blueprint accuracy
+      octx.fillStyle = '#1f5c3f';
+      octx.font = 'bold 13px sans-serif';
+      octx.textAlign = 'center';
+      octx.textBaseline = 'middle';
+      const wDim = (document.getElementById('room-dim-w')?.value || '').trim();
+      const lDim = (document.getElementById('room-dim-l')?.value || '').trim();
+      octx.fillText(wDim ? `BACK WALL (${wDim} m)` : 'BACK WALL', outCanvas.width / 2, margin / 2);
+      octx.fillStyle = '#6b7280';
+      octx.fillText('FRONT (CUTAWAY OPEN)', outCanvas.width / 2, outCanvas.height - margin / 2);
+      octx.save();
+      octx.translate(margin / 2, outCanvas.height / 2);
+      octx.rotate(-Math.PI / 2);
+      octx.fillStyle = '#1f5c3f';
+      octx.fillText(lDim ? `LEFT WALL (${lDim} m)` : 'LEFT WALL', 0, 0);
+      octx.restore();
+      octx.save();
+      octx.translate(outCanvas.width - margin / 2, outCanvas.height / 2);
+      octx.rotate(Math.PI / 2);
+      octx.fillStyle = '#6b7280';
+      octx.fillText('RIGHT WALL', 0, 0);
+      octx.restore();
+      outCanvas.toBlob(blob => {
         renderFpCanvas(true);
         if (!blob) return;
         const file = new File([blob], 'room_floorplan_2d.jpg', { type: 'image/jpeg' });
         setFloorplanPreview(file);
         closeModal('modal-floorplan');
-      }, 'image/jpeg', 0.9);
+      }, 'image/jpeg', 0.92);
     }
 
     async function collectRoomPhotosFormData() {
@@ -2828,6 +2891,7 @@
       });
       fd.append('target_index', String(targetIdx));
       fd.append('view_mode', isIso ? 'isometric_3d' : 'angle');
+      if (floorplanLayoutText) fd.append('floorplan_layout', floorplanLayoutText);
       fd.append('steps_text', lastRoomSteps.join('||'));
       fd.append('gear_text', lastRoomGear.join('||'));
       fd.append('room_style', document.getElementById('room-style').value);

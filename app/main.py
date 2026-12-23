@@ -32,7 +32,7 @@ STATIC_DIR = BASE_DIR / "static"
 templates = Jinja2Templates(directory=str(BASE_DIR / "templates"))
 
 limiter = Limiter(key_func=get_remote_address)
-app = FastAPI(title="AI SmartHome Web App", version="4.3.2")
+app = FastAPI(title="AI SmartHome Web App", version="4.3.3")
 app.state.limiter = limiter
 app.add_exception_handler(RateLimitExceeded, _rate_limit_exceeded_handler)
 
@@ -79,14 +79,14 @@ async def user_guide(request: Request):
 
 @app.get("/healthz")
 def healthz():
-    return {"status": "ok", "version": "4.3.2"}
+    return {"status": "ok", "version": "4.3.3"}
 
 
 @app.get("/api/status")
 def api_status(request: Request):
     qr_base = (settings.public_base_url or str(request.base_url)).rstrip("/")
     return {
-        "version": "4.3.2",
+        "version": "4.3.3",
         "auth_enabled": True,
         "db_mode": "supabase" if store.use_supabase else "local_json",
         "ai_mode": settings.ai_vision_model if settings.gemini_api_key else "mock_local",
@@ -690,6 +690,7 @@ async def api_room_makeover(
     analysis_id: str = Form(""),
     target_index: int = Form(0),
     view_mode: str = Form("angle"),
+    floorplan_layout: str = Form(""),
     angle_labels: list[str] = Form([]),
     ctx: AuthContext = Depends(require_auth),
 ):
@@ -749,6 +750,7 @@ async def api_room_makeover(
         resolved_mode,
         master_after_bytes,
         master_after_label,
+        floorplan_layout.strip(),
     )
     if not img_bytes:
         raise HTTPException(status_code=422, detail=msg)
