@@ -572,6 +572,9 @@ def generate_room_makeover_image(
     floorplan_bytes: bytes | None = None,
     budget_thb: int = 1500,
     organizing_profile: str = "visible_detailed",
+    view_mode: str = "angle",
+    master_after_bytes: bytes | None = None,
+    master_after_label: str = "",
 ) -> tuple[bytes | None, str, str]:
     """Generates a realistic After visualization for the selected angle using all room angles as spatial context."""
     if not settings.gemini_api_key:
@@ -585,54 +588,98 @@ def generate_room_makeover_image(
     from google.genai import types
 
     images_list = [before_images_bytes] if isinstance(before_images_bytes, (bytes, bytearray)) else list(before_images_bytes)
-    safe_idx = max(0, min(target_index, len(images_list) - 1))
+    is_iso = (view_mode or "").strip().lower() == "isometric_3d" or target_index == -1
+    safe_idx = 0 if is_iso else max(0, min(target_index, len(images_list) - 1))
     labels = angle_labels or [f"มุมที่ {i + 1}" for i in range(len(images_list))]
-    target_label = labels[safe_idx] if safe_idx < len(labels) else f"มุมที่ {safe_idx + 1}"
+    target_label = "ภาพรวมทั้งห้อง (3D Isometric)" if is_iso else (labels[safe_idx] if safe_idx < len(labels) else f"มุมที่ {safe_idx + 1}")
 
     client = genai.Client(api_key=settings.gemini_api_key)
-    steps_text = "; ".join(steps[:5]) if steps else "จัดเก็บของที่รกให้ลงกล่องและชั้นวางอย่างเป็นระเบียบ"
+    steps_text = "; ".join(steps[:6]) if steps else "จัดเก็บของที่รกให้ลงกล่องและชั้นวางอย่างเป็นระเบียบ"
     gear_text = (
-        ", ".join(gear_names[:6])
+        ", ".join(gear_names[:8])
         if gear_names
-        else "clean storage boxes, drawer trays, and organizers"
+        else "existing furniture and tidy containers"
     )
+    directive_text = build_makeover_visual_directive(budget_thb, organizing_profile, room_purpose)
 
-    contents: list[Any] = [
-        f"TARGET ANGLE TO EDIT ({target_label}): Edit THIS exact photo below to produce the 'After' image:"
-    ]
-    contents.append(types.Part.from_bytes(data=images_list[safe_idx], mime_type="image/jpeg"))
-
-    if len(images_list) > 1:
+    contents: list[Any] = []
+    if is_iso:
         contents.append(
-            "ADDITIONAL ROOM ANGLES (for spatial context ONLY — do NOT output these camera angles; "
-            "use them to understand the room's full layout, furniture, and available spaces across angles):"
+            f"ALL ROOM BEFORE PHOTOS ({len(images_list)} angle(s)) — combine ALL angles below into ONE unified 3D Isometric Cutaway room overview:"
         )
         for idx, img_b in enumerate(images_list):
-            if idx == safe_idx:
-                continue
             lbl = labels[idx] if idx < len(labels) else f"มุมที่ {idx + 1}"
-            contents.append(f"Context photo ({lbl}):")
+            contents.append(f"Room angle photo ({lbl}):")
             contents.append(types.Part.from_bytes(data=img_b, mime_type="image/jpeg"))
+    else:
+        contents.append(
+            f"TARGET ANGLE TO EDIT ({target_label}): Edit THIS exact photo below to produce the 'After' image:"
+        )
+        contents.append(types.Part.from_bytes(data=images_list[safe_idx], mime_type="image/jpeg"))
+        if len(images_list) > 1:
+            contents.append(
+                "ADDITIONAL ROOM ANGLES (for spatial context ONLY — do NOT output these camera angles; "
+                "use them to understand the room's full layout, furniture, and available spaces across angles):"
+            )
+            for idx, img_b in enumerate(images_list):
+                if idx == safe_idx:
+                    continue
+                lbl = labels[idx] if idx < len(labels) else f"มุมที่ {idx + 1}"
+                contents.append(f"Context photo ({lbl}):")
+                contents.append(types.Part.from_bytes(data=img_b, mime_type="image/jpeg"))
+
     if floorplan_bytes:
-        contents.append("2D TOP-DOWN FLOORPLAN (for spatial depth & hidden furniture positions ONLY — do NOT output a floorplan):")
+        contents.append("2D TOP-DOWN FLOORPLAN (use this exact room shape, door/window walls, and furniture positions):")
         contents.append(types.Part.from_bytes(data=floorplan_bytes, mime_type="image/jpeg"))
 
-    prompt = (
-        f"Create a realistic 'After' organization makeover of the TARGET ANGLE TO EDIT ({target_label}) photo. "
-        "CRITICAL: Keep the EXACT same camera angle, room structure, walls, windows, doors, floor tiles, lighting, "
-        "and main furniture in the exact same positions as the TARGET photo. Do NOT renovate or replace walls/furniture. "
-        "Use the spatial context from all provided angles to organize clutter logically and place these storage items "
-        f"in practical spots visible in the target angle: {gear_text}. "
-        "STRICT CAMERA LOCK: Preserve the EXACT aspect ratio, orientation (landscape vs portrait), and camera viewpoint of the TARGET ANGLE photo; never rotate the camera toward another wall. "
-        f"Room purpose: '{room_purpose}'. "
-        + (f"Room dimensions: {room_dimensions}. " if room_dimensions.strip() else "")
-        + (f"MUST KEEP these permanent/hidden items/furniture in their real depth positions (do not push foreground furniture flush against the back wall if a table/item exists behind it): {permanent_items}. " if permanent_items.strip() else "")
-        + (f"Owner's verified spatial corrections (MUST RESPECT): {user_corrections}. " if user_corrections.strip() else "")
-        + f"Style: '{room_style}'. Organizing directive: {build_makeover_visual_directive(budget_thb, organizing_profile, room_purpose)} "
-        + f"Cross-angle organizing plan: {steps_text}. "
-        "Do NOT draw any text, numbers, arrows, or labels onto the photo itself. "
-        "Photorealistic, natural lighting, achievable in real life."
-    )
+    master_ref_clause = ""
+    if master_after_bytes:
+        contents.append(
+            f"MASTER AFTER DESIGN REFERENCE (from '{master_after_label or 'previous angle'}' — for cross-angle design consistency ONLY, do NOT copy its camera angle):"
+        )
+        contents.append(types.Part.from_bytes(data=master_after_bytes, mime_type="image/jpeg"))
+        master_ref_clause = (
+            "MASTER CONSISTENCY LOCK: Match the EXACT same storage shelf style, box colors, basket materials, "
+            "and room organization design shown in the MASTER AFTER DESIGN REFERENCE so every angle belongs to ONE unified room makeover. "
+        )
+
+    if is_iso:
+        prompt = (
+            "Create a single photorealistic 3D architectural cutaway / isometric dollhouse overview of this ENTIRE organized room ('After' makeover) "
+            "viewed from an elevated 45-degree corner angle with the ceiling and front two walls cleanly cut away so the whole room layout, "
+            "walkways, and every organized zone are clearly visible in ONE cohesive image. "
+            "CRITICAL: Faithfully preserve the real room's floor tiles/wood, wall colors, windows, doors, and permanent furniture from all provided photos and 2D floorplan. "
+            "Do NOT renovate walls or invent unrelated rooms; if any wall was unseen in a single-photo input, keep that unseen side clean and neutral. "
+            f"Storage items/plan to place logically across the room: {gear_text}. "
+            f"Room purpose: '{room_purpose}'. "
+            + (f"Room dimensions: {room_dimensions}. " if room_dimensions.strip() else "")
+            + (f"MUST KEEP these permanent/hidden items/furniture in their true positions: {permanent_items}. " if permanent_items.strip() else "")
+            + (f"Owner's verified spatial corrections (MUST RESPECT): {user_corrections}. " if user_corrections.strip() else "")
+            + master_ref_clause
+            + f"Style: '{room_style}'. Organizing directive: {directive_text} "
+            + f"Whole-room organizing plan: {steps_text}. "
+            "Clean white/light neutral outer background around the 3D room cutaway. "
+            "Do NOT draw any text, numbers, arrows, dimension lines, or labels onto the image. "
+            "Photorealistic architectural visualization, natural daylight, achievable in real life."
+        )
+    else:
+        prompt = (
+            f"Create a realistic 'After' organization makeover of the TARGET ANGLE TO EDIT ({target_label}) photo. "
+            "CRITICAL: Keep the EXACT same camera angle, room structure, walls, windows, doors, floor tiles, lighting, "
+            "and main furniture in the exact same positions as the TARGET photo. Do NOT renovate or replace walls/furniture. "
+            "Use the spatial context from all provided angles to organize clutter logically and place these storage items "
+            f"in practical spots visible in the target angle: {gear_text}. "
+            "STRICT CAMERA LOCK: Preserve the EXACT aspect ratio, orientation (landscape vs portrait), and camera viewpoint of the TARGET ANGLE photo; never rotate the camera toward another wall. "
+            f"Room purpose: '{room_purpose}'. "
+            + (f"Room dimensions: {room_dimensions}. " if room_dimensions.strip() else "")
+            + (f"MUST KEEP these permanent/hidden items/furniture in their real depth positions (do not push foreground furniture flush against the back wall if a table/item exists behind it): {permanent_items}. " if permanent_items.strip() else "")
+            + (f"Owner's verified spatial corrections (MUST RESPECT): {user_corrections}. " if user_corrections.strip() else "")
+            + master_ref_clause
+            + f"Style: '{room_style}'. Organizing directive: {directive_text} "
+            + f"Cross-angle organizing plan: {steps_text}. "
+            "Do NOT draw any text, numbers, arrows, or labels onto the photo itself. "
+            "Photorealistic, natural lighting, achievable in real life."
+        )
     contents.append(prompt)
 
     try:

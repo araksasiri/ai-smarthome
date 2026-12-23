@@ -32,7 +32,7 @@ STATIC_DIR = BASE_DIR / "static"
 templates = Jinja2Templates(directory=str(BASE_DIR / "templates"))
 
 limiter = Limiter(key_func=get_remote_address)
-app = FastAPI(title="AI SmartHome Web App", version="4.3.1")
+app = FastAPI(title="AI SmartHome Web App", version="4.3.2")
 app.state.limiter = limiter
 app.add_exception_handler(RateLimitExceeded, _rate_limit_exceeded_handler)
 
@@ -79,14 +79,14 @@ async def user_guide(request: Request):
 
 @app.get("/healthz")
 def healthz():
-    return {"status": "ok", "version": "4.3.1"}
+    return {"status": "ok", "version": "4.3.2"}
 
 
 @app.get("/api/status")
 def api_status(request: Request):
     qr_base = (settings.public_base_url or str(request.base_url)).rstrip("/")
     return {
-        "version": "4.3.1",
+        "version": "4.3.2",
         "auth_enabled": True,
         "db_mode": "supabase" if store.use_supabase else "local_json",
         "ai_mode": settings.ai_vision_model if settings.gemini_api_key else "mock_local",
@@ -689,6 +689,7 @@ async def api_room_makeover(
     user_corrections: str = Form(""),
     analysis_id: str = Form(""),
     target_index: int = Form(0),
+    view_mode: str = Form("angle"),
     angle_labels: list[str] = Form([]),
     ctx: AuthContext = Depends(require_auth),
 ):
@@ -720,9 +721,16 @@ async def api_room_makeover(
                 floorplan_bytes = None
 
     await run_in_threadpool(_check_quota_or_429, "makeover", ctx.household_id)
-    safe_idx = max(0, min(target_index, len(clean_images) - 1))
+    is_iso = (view_mode or "").strip().lower() == "isometric_3d" or target_index == -1
+    safe_idx = -1 if is_iso else max(0, min(target_index, len(clean_images) - 1))
+    resolved_mode = "isometric_3d" if is_iso else "angle"
     steps = [s.strip() for s in steps_text.split("||") if s.strip()]
     gear_names = [g.strip() for g in gear_text.split("||") if g.strip()]
+    master_after_bytes, master_after_label = (None, "")
+    if analysis_id:
+        master_after_bytes, master_after_label = await run_in_threadpool(
+            store.get_master_after_image_bytes, analysis_id, safe_idx, ctx.household_id
+        )
     img_bytes, model_used, msg = await run_in_threadpool(
         generate_room_makeover_image,
         clean_images,
@@ -738,15 +746,23 @@ async def api_room_makeover(
         floorplan_bytes,
         max(0, min(budget_thb, 50000)),
         organizing_profile.strip() or "visible_detailed",
+        resolved_mode,
+        master_after_bytes,
+        master_after_label,
     )
     if not img_bytes:
         raise HTTPException(status_code=422, detail=msg)
 
-    target_before_path, _ = await run_in_threadpool(store.save_image, clean_images[safe_idx], "rooms", ctx.household_id)
+    before_src_bytes = clean_images[0] if is_iso else clean_images[safe_idx]
+    target_before_path, _ = await run_in_threadpool(store.save_image, before_src_bytes, "rooms", ctx.household_id)
     chosen_label = (
-        angle_labels[safe_idx]
-        if angle_labels and safe_idx < len(angle_labels)
-        else f"มุมที่ {safe_idx + 1}"
+        "🏠 ภาพรวมทั้งห้อง (3D Isometric)"
+        if is_iso
+        else (
+            angle_labels[safe_idx]
+            if angle_labels and safe_idx < len(angle_labels)
+            else f"มุมที่ {safe_idx + 1}"
+        )
     )
 
     after_path, after_url = await run_in_threadpool(store.save_image, img_bytes, "makeovers", ctx.household_id)
@@ -765,11 +781,16 @@ async def api_room_makeover(
             ctx.household_id,
         )
 
+    master_note = f" • ล็อกโทนตามต้นแบบ ({master_after_label})" if master_after_bytes else ""
+    mode_note = "ภาพรวมทั้งห้อง 3D Isometric รวมจากทุกมุมที่แนบ" if is_iso else "โครงสร้างห้องอ้างอิงจากภาพเดิม"
     return {
         "after_image_url": after_url,
         "model_used": model_used,
         "pins": pins_dicts,
-        "note": "ภาพจำลองแนวทางจัดเก็บโดย AI (โครงสร้างห้องอ้างอิงจากภาพเดิม • บันทึกไว้ในประวัติการจัดห้องแล้ว)",
+        "view_mode": resolved_mode,
+        "used_master_ref": bool(master_after_bytes),
+        "master_ref_label": master_after_label,
+        "note": f"ภาพจำลองแนวทางจัดเก็บโดย AI ({mode_note}{master_note} • บันทึกไว้ในประวัติแล้ว)",
     }
 
 

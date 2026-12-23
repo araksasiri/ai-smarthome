@@ -709,6 +709,65 @@ class InventoryStore:
         self._write_json(LOCAL_ANALYSES_FILE, analyses[:20])
         return aid
 
+    def read_image_bytes(self, storage_path: str) -> bytes | None:
+        """Reads stored JPEG bytes from Supabase Private Bucket or local uploads dir."""
+        clean_path = (storage_path or "").strip()
+        if not clean_path:
+            return None
+        if self.use_supabase and self._client is not None:
+            try:
+                data = self._client.storage.from_(settings.supabase_storage_bucket).download(clean_path)
+                return bytes(data) if data else None
+            except Exception:
+                return None
+        local_file = UPLOADS_DIR / clean_path.lstrip("/")
+        if local_file.exists():
+            return local_file.read_bytes()
+        return None
+
+    def get_master_after_image_bytes(
+        self,
+        analysis_id: str,
+        exclude_angle_index: int | None = None,
+        household_id: str = "",
+    ) -> tuple[bytes | None, str]:
+        """Fetches an already-generated After image for cross-angle visual consistency."""
+        if not analysis_id:
+            return None, ""
+        meta: dict[str, Any] = {}
+        if self.use_supabase and self._client is not None:
+            try:
+                rows = (
+                    self._client.table("room_analyses")
+                    .select("image_paths")
+                    .eq("id", analysis_id)
+                    .eq("household_id", self._hid(household_id))
+                    .limit(1)
+                    .execute()
+                    .data
+                    or []
+                )
+                if rows and isinstance(rows[0].get("image_paths"), dict):
+                    meta = rows[0]["image_paths"]
+            except Exception:
+                return None, ""
+        else:
+            for a in self._read_json(LOCAL_ANALYSES_FILE, []):
+                if a.get("id") == analysis_id and isinstance(a.get("image_paths"), dict):
+                    meta = a["image_paths"]
+                    break
+
+        makeovers = [m for m in (meta.get("makeovers") or []) if isinstance(m, dict) and m.get("after_path")]
+        candidates = [m for m in makeovers if exclude_angle_index is None or m.get("angle_index") != exclude_angle_index]
+        if candidates:
+            # Prefer 3D Isometric overview (-1) as Master Reference if present, else first saved angle
+            candidates.sort(key=lambda m: m.get("angle_index", 0))
+            chosen = candidates[0]
+            raw = self.read_image_bytes(chosen.get("after_path", ""))
+            if raw:
+                return raw, str(chosen.get("angle_label") or f"มุมที่ {chosen.get('angle_index', 0) + 1}")
+        return None, ""
+
     def _merge_makeover_into_meta(
         self,
         meta: dict[str, Any],
@@ -852,9 +911,11 @@ class InventoryStore:
             raw_makeovers = [m for m in (meta.get("makeovers") or []) if isinstance(m, dict)]
             signed_makeovers = []
             for m in raw_makeovers:
+                m_idx = m.get("angle_index", 0)
+                default_lbl = "🏠 ภาพรวมทั้งห้อง (3D Isometric)" if m_idx == -1 else f"มุมที่ {m_idx + 1}"
                 signed_makeovers.append({
-                    "angle_index": m.get("angle_index", 0),
-                    "angle_label": m.get("angle_label", f"มุมที่ {m.get('angle_index', 0) + 1}"),
+                    "angle_index": m_idx,
+                    "angle_label": m.get("angle_label") or default_lbl,
                     "before_image_url": signed_map.get(m.get("before_path", ""), ""),
                     "after_image_url": signed_map.get(m.get("after_path", ""), ""),
                     "after_model": m.get("after_model", ""),
