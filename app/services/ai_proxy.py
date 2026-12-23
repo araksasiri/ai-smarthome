@@ -355,8 +355,8 @@ def audit_room_with_vision_ai(
         f"{dim_line}\n"
         f"{perm_line}\n"
         + (f"{fp_line}\n" if fp_line else "")
-        + f"\nกรุณาสแกนภาพถ่ายทั้ง {len(images_bytes[:4])} มุมด้านบนอย่างละเอียดทุกตารางนิ้ว (พื้น, บนโต๊ะ/ม้านั่ง, "
-        "มุมห้อง, ด้านหลังกองของ, บนตู้, ผนังว่าง) แล้วรวมมุมที่ซ้อนทับกันไม่ให้นับซ้ำ:\n"
+        + f"\nกรุณาสแกนภาพถ่ายทั้ง {len(images_bytes[:4])} มุมด้านบนอย่างละเอียดทุกตารางนิ้ว โดยยึดภาพมุมที่เห็นจุดรกและพื้นที่หลักชัดสุด + ผัง 2D (ถ้ามี) เป็นแกนหลักเชื่อมมิติทั้งห้องแล้วรวมมุมที่ซ้อนทับกันไม่ให้นับซ้ำ:\n"
+        "กฎพิกัดโซน: ตั้งชื่อโซนให้ผูกกับทิศผนังชัดเจน (เช่น ผนังหลัง (BACK WALL) ซ้าย/กลาง/ขวา, ผนังซ้าย (LEFT WALL), ผนังขวา (RIGHT WALL), พื้นที่กลาง/หน้าห้อง) เพื่อใช้เป็นพิมพ์เขียวเดียวกันทั้งห้อง\n"
         "1) zones: แบ่งพื้นที่ออกเป็น 3-6 โซนที่เห็นจริงในภาพ/ผังห้อง พร้อมระบุรายการกลุ่มสิ่งของที่พบในแต่ละโซน "
         "(items_found), ปริมาณโดยประมาณเป็นลิตรหรือจำนวนกอง/กล่อง (estimated_volume), และสาเหตุที่รก (clutter_cause)\n"
         "2) permanent_constraints: รายการเฟอร์นิเจอร์ถาวรหรือของชิ้นใหญ่ที่ควรคงไว้ในห้อง (เช่น ตู้กระจก กระเป๋าเดินทาง ปริ้นเตอร์ ม้านั่ง โต๊ะด้านหลัง)\n"
@@ -513,8 +513,8 @@ def analyze_room_with_vision_ai(
         f"{corr_block}\n"
         "งานของคุณคือวางแผนจัดเก็บให้ครบทุกโซน (รวมถึงโซน/เฟอร์นิเจอร์ที่เจ้าของห้องระบุเพิ่มเติมว่าถูกบังในภาพ) โดย:\n"
         "1) clutter_score (0-100), flat_surface_score (0-100 คะแนนความโล่งของพื้น/โต๊ะ/เคาน์เตอร์ ยิ่งสูงยิ่งโล่ง), และ summary: สรุปภาพรวมปัญหาของห้องและแนวทางหลักที่สอดคล้องกับสไตล์คนอยู่ (1-2 ประโยค)\n"
-        "2) steps: แผนจัดห้อง 4-6 ขั้นตอนเรียงลำดับ โดยขั้นแรกต้องเริ่มจากการคัดออก 3 กอง (เก็บ/ย้าย/ปล่อยต่อ-ทิ้ง) และย้ายของผิดห้อง เชื่อมโยงข้ามมุมระบุชื่อโซนชัดเจน "
-        "โดยห้ามแนะนำให้วางชั้นใหม่ทับหรือบังเฟอร์นิเจอร์ถาวรหรือเฟอร์นิเจอร์ที่ซ่อนอยู่ด้านหลัง\n"
+        "2) steps: แผนจัดห้อง 4-6 ขั้นตอนเรียงลำดับ โดยขั้นแรกต้องเริ่มจากการคัดออก 3 กอง (เก็บ/ย้าย/ปล่อยต่อ-ทิ้ง) และย้ายของผิดห้อง ทุกขั้นตอนและอุปกรณ์ต้องระบุตำแหน่งผนัง/โซนตามผัง 2D ชัดเจน (เช่น ผนังหลังซ้าย/กลาง/ขวา, ผนังขวา, ผนังซ้าย) ให้ทั้งห้องมีแบบแผนเดียวสอดคล้องกันทุกมุม "
+        "โดยยึดภาพจุดรกหลักและผัง 2D เป็นแกน ห้ามวางชั้นใหม่ทับหรือบังเฟอร์นิเจอร์ถาวร\n"
         "3) out_of_place_items: รายการของผิดห้องที่พบและควรย้ายไปห้องอื่นหรือคัดทิ้ง (0-6 รายการ)\n"
         "4) diy_zero_baht_tips: ไอเดียจัดระเบียบงบ 0 บาทที่ใช้ของที่มีในบ้านจริง (2-4 ข้อ เช่น ดัดแปลงกล่องพัสดุ/กล่องรองเท้า/ขวดพลาสติก/กฎถาด 10-15%/ทริกไม้แขวนกลับด้าน 6 เดือน)\n"
         f"5) extracted_items: รายการกลุ่มสิ่งของสำคัญที่พบใน Pass 1 เพื่อให้เจ้าของห้องติ๊กจดลงแอป (แนะนำ 8-15 รายการ ให้ครอบคลุมของส่วนใหญ่ในห้อง) โดยเลือก suggested_room จาก {rooms_list}\n"
@@ -556,6 +556,58 @@ def analyze_room_with_vision_ai(
         recommended_gear=enriched,
         phase2_gear=enriched_p2,
     )
+
+
+def synthesize_master_angle_bridge(
+    client: Any,
+    master_after_bytes: bytes,
+    target_before_bytes: bytes,
+    target_label: str,
+    gear_names: list[str] | None = None,
+    steps: list[str] | None = None,
+    floorplan_bytes: bytes | None = None,
+    floorplan_layout: str = "",
+) -> str:
+    """Uses fast text-output Vision AI to translate the 3D Master After design into an exact,
+    camera-locked in-frame edit directive for a specific real photo angle (without sending 3D pixels to the image generator).
+    """
+    from google.genai import types
+
+    gear_list = ", ".join((gear_names or [])[:8]) or "existing furniture and tidy containers"
+    steps_summary = "; ".join((steps or [])[:6]) or "organize room clutter cleanly"
+    parts: list[Any] = [
+        "IMAGE 1 — MASTER 3D ORGANIZED DESIGN (SINGLE SOURCE OF TRUTH for where every furniture piece, suitcase, storage box, and rack belongs in the organized room):",
+        types.Part.from_bytes(data=master_after_bytes, mime_type="image/jpeg"),
+        f"IMAGE 2 — TARGET REAL PHOTO TO EDIT IN-PLACE ({target_label}):",
+        types.Part.from_bytes(data=target_before_bytes, mime_type="image/jpeg"),
+    ]
+    if floorplan_bytes:
+        parts.append("IMAGE 3 — 2D FLOORPLAN BLUEPRINT (for wall orientation BACK/LEFT/RIGHT/FRONT):")
+        parts.append(types.Part.from_bytes(data=floorplan_bytes, mime_type="image/jpeg"))
+
+    prompt = (
+        "You are a spatial continuity director for a room-makeover image editor. "
+        "Compare IMAGE 1 (Master 3D After Design) with IMAGE 2 (Target Real Before Photo"
+        + (" and IMAGE 3 (2D Floorplan)" if floorplan_bytes else "")
+        + "). "
+        + (f"2D Floorplan layout: {floorplan_layout.strip()}. " if (floorplan_layout or "").strip() else "")
+        + f"Planned storage items for the whole room: {gear_list}. Plan summary: {steps_summary}. "
+        "Write a concise, strictly factual English edit brief (under 180 words) with EXACTLY 3 bullet sections so an in-place photo editor keeps IMAGE 2's exact camera viewpoint while matching IMAGE 1's exact design:\n"
+        "1) CAMERA_WALL_MAP: Identify which walls of IMAGE 1 (BACK / LEFT / RIGHT / FRONT) are visible on the left, center, and right of IMAGE 2.\n"
+        "2) IN_FRAME_COPY_FROM_3D: List ONLY the furniture, boxes, trays, racks, and colors/materials from IMAGE 1 that belong INSIDE IMAGE 2's camera view, with exact positions (e.g., cream lidded boxes stacked on top of the glass cabinet, wooden bench kept in front of desk, etc.).\n"
+        "3) REMOVE_AND_DO_NOT_CRAM: List clutter/items visible in IMAGE 2 that IMAGE 1 moved away or removed (e.g., remove red suitcase by the door because IMAGE 1 moved suitcases to the right wall), AND explicitly name any storage item from the whole-room list that belongs on a wall OUTSIDE IMAGE 2's frame so the editor MUST NOT draw or duplicate it inside IMAGE 2."
+    )
+    parts.append(prompt)
+
+    try:
+        resp = client.models.generate_content(
+            model=settings.ai_vision_model,
+            contents=parts,
+            config=types.GenerateContentConfig(temperature=0.15),
+        )
+        return (getattr(resp, "text", None) or "").strip()
+    except Exception:
+        return ""
 
 
 def generate_room_makeover_image(
@@ -627,6 +679,7 @@ def generate_room_makeover_image(
         contents.append(types.Part.from_bytes(data=images_list[safe_idx], mime_type="image/jpeg"))
 
     master_ref_clause = ""
+    bridge_directive = ""
     if master_after_bytes:
         if is_iso:
             contents.append(
@@ -637,8 +690,23 @@ def generate_room_makeover_image(
                 "MASTER CONSISTENCY LOCK: Match the same storage shelf style, box colors, and basket materials shown in the MASTER AFTER DESIGN REFERENCE. "
             )
         else:
-            # Do not attach a different-viewpoint image during single-angle in-place edit (prevents 90-degree room rotation).
-            master_ref_clause = ""
+            # v4.4.0 Master 3D -> Angle Sync Bridge: translate the 3D Master Design into an exact text directive
+            # for this angle while keeping ONLY 1 input image in `contents` so camera geometry stays 100% locked.
+            bridge_directive = synthesize_master_angle_bridge(
+                client=client,
+                master_after_bytes=master_after_bytes,
+                target_before_bytes=images_list[safe_idx],
+                target_label=target_label,
+                gear_names=gear_names,
+                steps=steps,
+                floorplan_bytes=floorplan_bytes,
+                floorplan_layout=floorplan_layout,
+            )
+            if bridge_directive:
+                master_ref_clause = (
+                    f"MASTER 3D DESIGN SYNC DIRECTIVE (STRICTLY OBEY SO THIS ANGLE MATCHES THE 3D OVERVIEW DESIGN — "
+                    f"ONLY render items that belong in this frame and NEVER cram out-of-frame items here): {bridge_directive} "
+                )
 
     fp_layout_clause = (
         f"VERIFIED 2D FLOORPLAN COORDINATES (STRICTLY OBEY EVERY WALL & POSITION): {floorplan_layout.strip()} "
@@ -673,9 +741,13 @@ def generate_room_makeover_image(
             f"Create a realistic 'After' organization makeover of the TARGET ANGLE TO EDIT ({target_label}) photo. "
             "CRITICAL: Keep the EXACT same camera angle, room structure, walls, windows, doors, floor tiles, lighting, "
             "and main furniture in the exact same positions as the TARGET photo. Do NOT renovate or replace walls/furniture. "
-            "Use the spatial context from all provided angles to organize clutter logically and place these storage items "
-            f"in practical spots visible in the target angle: {gear_text}. "
-            "STRICT IN-PLACE PIXEL-GEOMETRY CAMERA LOCK: Perform an IN-PLACE edit of the TARGET ANGLE photo. Preserve the EXACT foreground door/window frame, wall perspective lines, vanishing point, ceiling/floor boundaries, and which wall is on the left vs straight ahead vs right. If the TARGET photo looks sideways through a doorway from the left wall toward the far right wall, keep the back wall strictly on the LEFT side and the far wall straight ahead — NEVER rotate the room to face the back wall! "
+            + (
+                "STRICTLY follow the MASTER 3D DESIGN SYNC DIRECTIVE below for which storage items appear in this frame vs. belong out of frame (do NOT force every whole-room storage item into this single angle). "
+                if bridge_directive
+                else f"Organize clutter logically and place ONLY the storage items that naturally fit visible spots in this angle (do NOT cram out-of-frame items): {gear_text}. "
+            )
+            + fp_layout_clause
+            + "STRICT IN-PLACE PIXEL-GEOMETRY CAMERA LOCK: Perform an IN-PLACE edit of the TARGET ANGLE photo. Preserve the EXACT foreground door/window frame, wall perspective lines, vanishing point, ceiling/floor boundaries, and which wall is on the left vs straight ahead vs right. If the TARGET photo looks sideways through a doorway from the left wall toward the far right wall, keep the back wall strictly on the LEFT side and the far wall straight ahead — NEVER rotate the room to face the back wall! "
             f"Room purpose: '{room_purpose}'. "
             + (f"Room dimensions: {room_dimensions}. " if room_dimensions.strip() else "")
             + (f"MUST KEEP these permanent/hidden items/furniture in their real depth positions (do not push foreground furniture flush against the back wall if a table/item exists behind it): {permanent_items}. " if permanent_items.strip() else "")
@@ -740,7 +812,8 @@ def locate_gear_on_after_image(
         "- x_pct: ตำแหน่งแนวนอนเป็นเปอร์เซ็นต์จากขอบซ้ายของตัวภาพ (5 ถึง 95)\n"
         "- y_pct: ตำแหน่งแนวตั้งเป็นเปอร์เซ็นต์จากขอบบนของตัวภาพ (5 ถึง 95)\n"
         "- placement_note: คำอธิบายสั้นๆ ภาษาไทยว่าวางไว้ตรงไหน (เช่น 'วางใต้โต๊ะด้านขวา', 'วางบนโต๊ะมุมซ้าย', 'วางบนชั้นวางหนังสือชั้นล่าง')\n"
-        "ให้ปักหมุดตรงกึ่งกลางของอุปกรณ์ชิ้นนั้นที่ปรากฏอยู่ในภาพ After จริงๆ"
+        "กฎสำคัญมาก: ให้ปักหมุดเฉพาะอุปกรณ์ที่มองเห็นปรากฏอยู่ในภาพ After นี้จริงๆ เท่านั้น โดยคงเลข index เดิม (1..N) ตามรายการด้านบน "
+        "หากอุปกรณ์ชิ้นใดไม่ได้อยู่ในมุมกล้องของภาพนี้ (เช่น อยู่อีกผนังที่นอกเฟรม) ให้ข้ามรายการนั้นไปเลย ห้ามเดาหรือปักมั่วเด็ดขาด"
     )
 
     try:

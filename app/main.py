@@ -34,7 +34,7 @@ templates = Jinja2Templates(directory=str(BASE_DIR / "templates"))
 limiter = Limiter(key_func=get_remote_address)
 _MAKEOVER_RATE_LIMIT = f"{max(settings.ai_makeover_daily_limit, 5)}/day"
 _VISION_RATE_LIMIT = f"{max(settings.ai_daily_quota_per_household, 20)}/day"
-app = FastAPI(title="AI SmartHome Web App", version="4.3.6")
+app = FastAPI(title="AI SmartHome Web App", version="4.4.0")
 app.state.limiter = limiter
 
 
@@ -93,14 +93,14 @@ async def user_guide(request: Request):
 
 @app.get("/healthz")
 def healthz():
-    return {"status": "ok", "version": "4.3.6"}
+    return {"status": "ok", "version": "4.4.0"}
 
 
 @app.get("/api/status")
 def api_status(request: Request):
     qr_base = (settings.public_base_url or str(request.base_url)).rstrip("/")
     return {
-        "version": "4.3.6",
+        "version": "4.4.0",
         "auth_enabled": True,
         "db_mode": "supabase" if store.use_supabase else "local_json",
         "ai_mode": settings.ai_vision_model if settings.gemini_api_key else "mock_local",
@@ -742,7 +742,7 @@ async def api_room_makeover(
     steps = [s.strip() for s in steps_text.split("||") if s.strip()]
     gear_names = [g.strip() for g in gear_text.split("||") if g.strip()]
     master_after_bytes, master_after_label = (None, "")
-    if analysis_id and is_iso:
+    if analysis_id:
         master_after_bytes, master_after_label = await run_in_threadpool(
             store.get_master_after_image_bytes, analysis_id, safe_idx, ctx.household_id
         )
@@ -797,7 +797,11 @@ async def api_room_makeover(
             ctx.household_id,
         )
 
-    master_note = f" • ล็อกโทนตามต้นแบบ ({master_after_label})" if master_after_bytes else ""
+    master_note = (
+        f" • ล็อกโทนตามต้นแบบ ({master_after_label})"
+        if (master_after_bytes and is_iso)
+        else (f" • ซิงก์แบบจาก {master_after_label}" if master_after_bytes else "")
+    )
     mode_note = "ภาพรวมทั้งห้อง 3D Isometric รวมจากทุกมุมที่แนบ" if is_iso else "โครงสร้างห้องอ้างอิงจากภาพเดิม"
     return {
         "after_image_url": after_url,
