@@ -2061,18 +2061,37 @@
       if (!uploadedRoomAngles.length) {
         sel.innerHTML = '';
         sel.style.display = 'none';
+        const oldNote = document.getElementById('iso-gate-note');
+        if (oldNote) oldNote.remove();
         return;
       }
       sel.style.display = 'inline-block';
-      const isoOpt = `<option value="-1">🏠 ภาพรวมทั้งห้อง (3D Isometric • รวม ${uploadedRoomAngles.length} มุม)</option>`;
+      const canUse3D = uploadedRoomAngles.length >= 2 && Boolean(floorplanFile);
+      const isoOpt = canUse3D
+        ? `<option value="-1">🏠 ภาพรวมทั้งห้อง (3D Isometric • รวม ${uploadedRoomAngles.length} มุม + ผัง 2D)</option>`
+        : '';
       const angleOpts = uploadedRoomAngles.map((a, idx) =>
         `<option value="${idx}">สร้างภาพ: ${a.label}</option>`
       ).join('');
       sel.innerHTML = isoOpt + angleOpts;
-      if (uploadedRoomAngles.length >= 2 || floorplanFile) {
+      if (canUse3D) {
         sel.value = '-1';
       } else {
-        sel.value = '0';
+        // Default to the clearest angle when 3D is gated off (prefer มุม 3 if available, else first)
+        const bestIdx = uploadedRoomAngles.findIndex(a => (a.label || '').includes('มุม 3') || (a.label || '').includes('จุดที่รก'));
+        sel.value = String(bestIdx >= 0 ? bestIdx : 0);
+      }
+      let gateNote = document.getElementById('iso-gate-note');
+      if (uploadedRoomAngles.length >= 2 && !floorplanFile) {
+        if (!gateNote) {
+          gateNote = document.createElement('div');
+          gateNote.id = 'iso-gate-note';
+          gateNote.style.cssText = 'font-size:12px; color:#667085; margin-top:6px;';
+          sel.parentElement?.parentElement?.after(gateNote);
+        }
+        gateNote.textContent = '💡 แนบ/วาดผังห้อง 2D เพิ่มเพื่อเปิดโหมดภาพรวมทั้งห้อง (3D Isometric) ที่แม่นยำขึ้น';
+      } else if (gateNote) {
+        gateNote.remove();
       }
     }
 

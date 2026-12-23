@@ -722,7 +722,8 @@ def generate_room_makeover_image(
             "2) Top edge of 2D plan = BACK solid wall (upper-right wall in isometric view). Left edge of 2D plan = LEFT solid wall (upper-left wall in isometric view). "
             "3) Bottom edge (FRONT) and Right edge (RIGHT WALL) = cleanly cut away (or low knee-wall along RIGHT WALL so right-wall furniture sits cleanly against it without blocking the view). "
             "4) STRAIGHT RECTANGULAR WALLS & EXACT DOOR LOCK: Keep all 4 walls straight (never add weird wall notches or recesses). Draw ONLY the exact number and exact wall position of door(s)/window(s) shown on the 2D floorplan — NEVER duplicate doors or invent a second door. "
-            "5) Use the real photos ONLY for floor tiles, wall paint, furniture look, and clutter items — NEVER let photo perspective override the 2D floorplan layout. "
+            "5) Use the real photos ONLY for floor tiles, wall paint, furniture look, and real possessions — NEVER let photo perspective override the 2D floorplan layout. "
+            "6) MUST-KEEP LARGE REAL ITEMS & EXACT FURNITURE COUNT LOCK: NEVER erase or delete large real possessions visible in the photos — specifically keep ALL suitcases/luggage (exact count & colors, neatly lined up side-by-side against a wall or beside the cabinet), printers, fans, large appliances, and existing cabinets/desks/benches. Keep the EXACT count of each furniture piece from the 2D floorplan (NEVER invent a second tall glass cabinet or random office chairs). "
             + fp_layout_clause
             + f"Storage items/plan to place logically across the room: {gear_text}. "
             f"Room purpose: '{room_purpose}'. "
@@ -748,6 +749,7 @@ def generate_room_makeover_image(
             )
             + fp_layout_clause
             + "STRICT IN-PLACE PIXEL-GEOMETRY CAMERA LOCK: Perform an IN-PLACE edit of the TARGET ANGLE photo. Preserve the EXACT foreground door/window frame, wall perspective lines, vanishing point, ceiling/floor boundaries, and which wall is on the left vs straight ahead vs right. If the TARGET photo looks sideways through a doorway from the left wall toward the far right wall, keep the back wall strictly on the LEFT side and the far wall straight ahead — NEVER rotate the room to face the back wall! "
+            "EXACT FURNITURE COUNT & LARGE ITEMS LOCK: Keep the EXACT count of existing cabinets, desks, benches, suitcases, and printers visible in the room — NEVER invent extra tall glass cabinets, NEVER add unrequested office chairs, and NEVER erase large real items like suitcases or printers (park them neatly against the wall or bench instead). "
             f"Room purpose: '{room_purpose}'. "
             + (f"Room dimensions: {room_dimensions}. " if room_dimensions.strip() else "")
             + (f"MUST KEEP these permanent/hidden items/furniture in their real depth positions (do not push foreground furniture flush against the back wall if a table/item exists behind it): {permanent_items}. " if permanent_items.strip() else "")
