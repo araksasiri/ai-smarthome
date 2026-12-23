@@ -641,14 +641,26 @@ def generate_room_makeover_image(
 
     master_ref_clause = ""
     if master_after_bytes:
-        contents.append(
-            f"MASTER AFTER DESIGN REFERENCE (from '{master_after_label or 'previous angle'}' — for cross-angle design consistency ONLY, do NOT copy its camera angle):"
-        )
-        contents.append(types.Part.from_bytes(data=master_after_bytes, mime_type="image/jpeg"))
-        master_ref_clause = (
-            "MASTER CONSISTENCY LOCK: Match the EXACT same storage shelf style, box colors, basket materials, "
-            "and room organization design shown in the MASTER AFTER DESIGN REFERENCE so every angle belongs to ONE unified room makeover. "
-        )
+        if is_iso:
+            contents.append(
+                f"MASTER AFTER DESIGN REFERENCE (from '{master_after_label or 'previous angle'}' — for visual styling consistency ONLY):"
+            )
+            contents.append(types.Part.from_bytes(data=master_after_bytes, mime_type="image/jpeg"))
+            master_ref_clause = (
+                "MASTER CONSISTENCY LOCK: Match the same storage shelf style, box colors, and basket materials shown in the MASTER AFTER DESIGN REFERENCE. "
+            )
+        else:
+            contents.append(
+                f"STYLE PALETTE REFERENCE ONLY (from '{master_after_label or 'previous angle'}' — DIFFERENT CAMERA VIEWPOINT; "
+                "STRICTLY FORBIDDEN to copy its camera angle, wall orientation, or front-facing layout; borrow ONLY box colors, basket style, and shelf materials):"
+            )
+            contents.append(types.Part.from_bytes(data=master_after_bytes, mime_type="image/jpeg"))
+            master_ref_clause = (
+                "STRICT ANTI-ROTATION RULE: The STYLE PALETTE REFERENCE is from a COMPLETELY DIFFERENT camera viewpoint (e.g. 3D overview). "
+                "NEVER copy its camera angle, NEVER rotate the room 90 degrees, and NEVER move a side wall to face straight ahead! "
+                "Keep EVERY wall, door frame, ceiling line, vanishing point, and left/center/right wall orientation 100% IDENTICAL to the TARGET ANGLE TO EDIT photo (strict in-place photo edit), "
+                "borrowing ONLY the tidy box colors, basket style, and shelf aesthetic from the reference. "
+            )
 
     fp_layout_clause = (
         f"VERIFIED 2D FLOORPLAN COORDINATES (STRICTLY OBEY EVERY WALL & POSITION): {floorplan_layout.strip()} "
@@ -685,7 +697,7 @@ def generate_room_makeover_image(
             "and main furniture in the exact same positions as the TARGET photo. Do NOT renovate or replace walls/furniture. "
             "Use the spatial context from all provided angles to organize clutter logically and place these storage items "
             f"in practical spots visible in the target angle: {gear_text}. "
-            "STRICT CAMERA LOCK: Preserve the EXACT aspect ratio, orientation (landscape vs portrait), and camera viewpoint of the TARGET ANGLE photo; never rotate the camera toward another wall. "
+            "STRICT IN-PLACE PIXEL-GEOMETRY CAMERA LOCK: Perform an IN-PLACE edit of the TARGET ANGLE photo. Preserve the EXACT foreground door/window frame, wall perspective lines, vanishing point, ceiling/floor boundaries, and which wall is on the left vs straight ahead vs right. If the TARGET photo looks sideways through a doorway from the left wall toward the far right wall, keep the back wall strictly on the LEFT side and the far wall straight ahead — NEVER rotate the room to face the back wall! "
             f"Room purpose: '{room_purpose}'. "
             + (f"Room dimensions: {room_dimensions}. " if room_dimensions.strip() else "")
             + (f"MUST KEEP these permanent/hidden items/furniture in their real depth positions (do not push foreground furniture flush against the back wall if a table/item exists behind it): {permanent_items}. " if permanent_items.strip() else "")
