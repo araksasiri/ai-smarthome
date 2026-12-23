@@ -32,7 +32,7 @@ STATIC_DIR = BASE_DIR / "static"
 templates = Jinja2Templates(directory=str(BASE_DIR / "templates"))
 
 limiter = Limiter(key_func=get_remote_address)
-app = FastAPI(title="AI SmartHome Web App", version="4.3.0")
+app = FastAPI(title="AI SmartHome Web App", version="4.3.1")
 app.state.limiter = limiter
 app.add_exception_handler(RateLimitExceeded, _rate_limit_exceeded_handler)
 
@@ -79,14 +79,14 @@ async def user_guide(request: Request):
 
 @app.get("/healthz")
 def healthz():
-    return {"status": "ok", "version": "4.3.0"}
+    return {"status": "ok", "version": "4.3.1"}
 
 
 @app.get("/api/status")
 def api_status(request: Request):
     qr_base = (settings.public_base_url or str(request.base_url)).rstrip("/")
     return {
-        "version": "4.3.0",
+        "version": "4.3.1",
         "auth_enabled": True,
         "db_mode": "supabase" if store.use_supabase else "local_json",
         "ai_mode": settings.ai_vision_model if settings.gemini_api_key else "mock_local",
@@ -499,11 +499,11 @@ def api_list_room_analyses(
 ):
     pin_enabled, is_valid = auth_service.verify_history_pin(ctx.household_id, x_history_pin)
     if pin_enabled and not x_history_pin.strip():
-        count = store.count_room_analyses(limit=8, household_id=ctx.household_id)
+        count = store.count_room_analyses(limit=None, household_id=ctx.household_id)
         return {"locked": True, "pin_enabled": True, "count": count, "analyses": []}
     if pin_enabled and not is_valid:
         raise HTTPException(status_code=403, detail="รหัส PIN ไม่ถูกต้อง")
-    analyses = store.list_room_analyses(limit=8, household_id=ctx.household_id)
+    analyses = store.list_room_analyses(limit=None, household_id=ctx.household_id)
     return {"locked": False, "pin_enabled": pin_enabled, "count": len(analyses), "analyses": analyses}
 
 

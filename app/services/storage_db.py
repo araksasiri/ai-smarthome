@@ -803,18 +803,16 @@ class InventoryStore:
                 self._write_json(LOCAL_ANALYSES_FILE, analyses)
                 return
 
-    def list_room_analyses(self, limit: int = 8, household_id: str = "") -> list[dict[str, Any]]:
+    def list_room_analyses(self, limit: int | None = None, household_id: str = "") -> list[dict[str, Any]]:
         if self.use_supabase and self._client is not None:
-            rows = (
+            q = (
                 self._client.table("room_analyses")
                 .select("id,image_paths,clutter_score,summary,hotspots,action_plan,extracted_items,created_at")
                 .eq("household_id", self._hid(household_id))
                 .order("created_at", desc=True)
-                .limit(limit * 3)
-                .execute()
-                .data
-                or []
             )
+            q = q.limit(limit * 3 if (limit and limit > 0) else 1000)
+            rows = q.execute().data or []
         else:
             rows = self._read_json(LOCAL_ANALYSES_FILE, [])
 
@@ -823,7 +821,9 @@ class InventoryStore:
             r for r in rows
             if isinstance(r.get("image_paths"), dict)
             and (r["image_paths"].get("after_path") or r["image_paths"].get("makeovers"))
-        ][:limit]
+        ]
+        if limit and limit > 0:
+            rows = rows[:limit]
 
         all_paths: list[str] = []
         for r in rows:
@@ -897,25 +897,25 @@ class InventoryStore:
         return results
 
 
-    def count_room_analyses(self, limit: int = 8, household_id: str = "") -> int:
+    def count_room_analyses(self, limit: int | None = None, household_id: str = "") -> int:
         if self.use_supabase and self._client is not None:
-            rows = (
+            q = (
                 self._client.table("room_analyses")
                 .select("id,image_paths")
                 .eq("household_id", self._hid(household_id))
                 .order("created_at", desc=True)
-                .limit(limit * 3)
-                .execute()
-                .data
-                or []
             )
+            q = q.limit(limit * 3 if (limit and limit > 0) else 1000)
+            rows = q.execute().data or []
         else:
             rows = self._read_json(LOCAL_ANALYSES_FILE, [])
         filtered = [
             r for r in rows
             if isinstance(r.get("image_paths"), dict)
             and (r["image_paths"].get("after_path") or r["image_paths"].get("makeovers"))
-        ][:limit]
+        ]
+        if limit and limit > 0:
+            filtered = filtered[:limit]
         return len(filtered)
 
     def delete_room_analysis(self, analysis_id: str, household_id: str = "") -> bool:
