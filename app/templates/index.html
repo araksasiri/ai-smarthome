@@ -2067,16 +2067,13 @@
       }
       sel.style.display = 'inline-block';
       const canUse3D = uploadedRoomAngles.length >= 2 && Boolean(floorplanFile);
-      const isoOpt = canUse3D
-        ? `<option value="-1">🏠 ภาพรวมทั้งห้อง (3D Isometric • รวม ${uploadedRoomAngles.length} มุม + ผัง 2D)</option>`
-        : '';
-      const angleOpts = uploadedRoomAngles.map((a, idx) =>
-        `<option value="${idx}">สร้างภาพ: ${a.label}</option>`
-      ).join('');
-      sel.innerHTML = isoOpt + angleOpts;
       if (canUse3D) {
+        sel.innerHTML = `<option value="-1">🏠 ภาพรวมทั้งห้อง (3D Isometric • รวม ${uploadedRoomAngles.length} มุม + ผัง 2D)</option>`;
         sel.value = '-1';
       } else {
+        sel.innerHTML = uploadedRoomAngles.map((a, idx) =>
+          `<option value="${idx}">สร้างภาพ: ${a.label}</option>`
+        ).join('');
         // Default to the clearest angle when 3D is gated off (prefer มุม 3 if available, else first)
         const bestIdx = uploadedRoomAngles.findIndex(a => (a.label || '').includes('มุม 3') || (a.label || '').includes('จุดที่รก'));
         sel.value = String(bestIdx >= 0 ? bestIdx : 0);

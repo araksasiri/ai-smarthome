@@ -34,7 +34,7 @@ templates = Jinja2Templates(directory=str(BASE_DIR / "templates"))
 limiter = Limiter(key_func=get_remote_address)
 _MAKEOVER_RATE_LIMIT = f"{max(settings.ai_makeover_daily_limit, 5)}/day"
 _VISION_RATE_LIMIT = f"{max(settings.ai_daily_quota_per_household, 20)}/day"
-app = FastAPI(title="AI SmartHome Web App", version="4.4.1")
+app = FastAPI(title="AI SmartHome Web App", version="4.4.2")
 app.state.limiter = limiter
 
 
@@ -93,14 +93,14 @@ async def user_guide(request: Request):
 
 @app.get("/healthz")
 def healthz():
-    return {"status": "ok", "version": "4.4.1"}
+    return {"status": "ok", "version": "4.4.2"}
 
 
 @app.get("/api/status")
 def api_status(request: Request):
     qr_base = (settings.public_base_url or str(request.base_url)).rstrip("/")
     return {
-        "version": "4.4.1",
+        "version": "4.4.2",
         "auth_enabled": True,
         "db_mode": "supabase" if store.use_supabase else "local_json",
         "ai_mode": settings.ai_vision_model if settings.gemini_api_key else "mock_local",
@@ -736,13 +736,14 @@ async def api_room_makeover(
                 floorplan_bytes = None
 
     await run_in_threadpool(_check_quota_or_429, "makeover", ctx.household_id)
+    has_full_3d_inputs = len(clean_images) >= 2 and floorplan_bytes is not None
     requested_iso = (view_mode or "").strip().lower() == "isometric_3d" or target_index == -1
-    if requested_iso and (len(clean_images) < 2 or floorplan_bytes is None):
+    if requested_iso and not has_full_3d_inputs:
         raise HTTPException(
             status_code=400,
             detail="โหมดภาพรวม 3D Isometric ต้องมีรูปห้องอย่างน้อย 2 มุม และผังห้อง 2D เพื่อให้ตำแหน่งประตูและเฟอร์นิเจอร์แม่นยำครับ",
         )
-    is_iso = requested_iso
+    is_iso = True if has_full_3d_inputs else False
     safe_idx = -1 if is_iso else max(0, min(target_index, len(clean_images) - 1))
     resolved_mode = "isometric_3d" if is_iso else "angle"
     steps = [s.strip() for s in steps_text.split("||") if s.strip()]
