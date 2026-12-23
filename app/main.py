@@ -32,7 +32,7 @@ STATIC_DIR = BASE_DIR / "static"
 templates = Jinja2Templates(directory=str(BASE_DIR / "templates"))
 
 limiter = Limiter(key_func=get_remote_address)
-app = FastAPI(title="AI SmartHome Web App", version="4.3.4")
+app = FastAPI(title="AI SmartHome Web App", version="4.3.5")
 app.state.limiter = limiter
 app.add_exception_handler(RateLimitExceeded, _rate_limit_exceeded_handler)
 
@@ -79,14 +79,14 @@ async def user_guide(request: Request):
 
 @app.get("/healthz")
 def healthz():
-    return {"status": "ok", "version": "4.3.4"}
+    return {"status": "ok", "version": "4.3.5"}
 
 
 @app.get("/api/status")
 def api_status(request: Request):
     qr_base = (settings.public_base_url or str(request.base_url)).rstrip("/")
     return {
-        "version": "4.3.4",
+        "version": "4.3.5",
         "auth_enabled": True,
         "db_mode": "supabase" if store.use_supabase else "local_json",
         "ai_mode": settings.ai_vision_model if settings.gemini_api_key else "mock_local",
@@ -728,7 +728,7 @@ async def api_room_makeover(
     steps = [s.strip() for s in steps_text.split("||") if s.strip()]
     gear_names = [g.strip() for g in gear_text.split("||") if g.strip()]
     master_after_bytes, master_after_label = (None, "")
-    if analysis_id:
+    if analysis_id and is_iso:
         master_after_bytes, master_after_label = await run_in_threadpool(
             store.get_master_after_image_bytes, analysis_id, safe_idx, ctx.household_id
         )

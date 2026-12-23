@@ -620,24 +620,11 @@ def generate_room_makeover_image(
             contents.append(f"Material/appearance photo ({lbl}):")
             contents.append(types.Part.from_bytes(data=img_b, mime_type="image/jpeg"))
     else:
+        # Strict Single-Image In-Place Edit: send ONLY the target angle photo so competing viewpoints/aspect ratios cannot rotate the camera.
         contents.append(
-            f"TARGET ANGLE TO EDIT ({target_label}): Edit THIS exact photo below to produce the 'After' image:"
+            f"TARGET PHOTO TO EDIT IN-PLACE ({target_label}): Edit ONLY this exact photo below while keeping its exact aspect ratio, door frame, walls, and camera viewpoint 100% unchanged:"
         )
         contents.append(types.Part.from_bytes(data=images_list[safe_idx], mime_type="image/jpeg"))
-        if len(images_list) > 1:
-            contents.append(
-                "ADDITIONAL ROOM ANGLES (for spatial context ONLY — do NOT output these camera angles; "
-                "use them to understand the room's full layout, furniture, and available spaces across angles):"
-            )
-            for idx, img_b in enumerate(images_list):
-                if idx == safe_idx:
-                    continue
-                lbl = labels[idx] if idx < len(labels) else f"มุมที่ {idx + 1}"
-                contents.append(f"Context photo ({lbl}):")
-                contents.append(types.Part.from_bytes(data=img_b, mime_type="image/jpeg"))
-        if floorplan_bytes:
-            contents.append("2D TOP-DOWN FLOORPLAN (use this exact room shape, door/window walls, and furniture positions):")
-            contents.append(types.Part.from_bytes(data=floorplan_bytes, mime_type="image/jpeg"))
 
     master_ref_clause = ""
     if master_after_bytes:
@@ -650,17 +637,8 @@ def generate_room_makeover_image(
                 "MASTER CONSISTENCY LOCK: Match the same storage shelf style, box colors, and basket materials shown in the MASTER AFTER DESIGN REFERENCE. "
             )
         else:
-            contents.append(
-                f"STYLE PALETTE REFERENCE ONLY (from '{master_after_label or 'previous angle'}' — DIFFERENT CAMERA VIEWPOINT; "
-                "STRICTLY FORBIDDEN to copy its camera angle, wall orientation, or front-facing layout; borrow ONLY box colors, basket style, and shelf materials):"
-            )
-            contents.append(types.Part.from_bytes(data=master_after_bytes, mime_type="image/jpeg"))
-            master_ref_clause = (
-                "STRICT ANTI-ROTATION RULE: The STYLE PALETTE REFERENCE is from a COMPLETELY DIFFERENT camera viewpoint (e.g. 3D overview). "
-                "NEVER copy its camera angle, NEVER rotate the room 90 degrees, and NEVER move a side wall to face straight ahead! "
-                "Keep EVERY wall, door frame, ceiling line, vanishing point, and left/center/right wall orientation 100% IDENTICAL to the TARGET ANGLE TO EDIT photo (strict in-place photo edit), "
-                "borrowing ONLY the tidy box colors, basket style, and shelf aesthetic from the reference. "
-            )
+            # Do not attach a different-viewpoint image during single-angle in-place edit (prevents 90-degree room rotation).
+            master_ref_clause = ""
 
     fp_layout_clause = (
         f"VERIFIED 2D FLOORPLAN COORDINATES (STRICTLY OBEY EVERY WALL & POSITION): {floorplan_layout.strip()} "
