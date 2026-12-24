@@ -1,0 +1,3587 @@
+<!doctype html>
+<html lang="th">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>บ้านของฉัน — แอปช่วยหาและจัดเก็บของในบ้าน</title>
+  <link rel="manifest" href="/manifest.json">
+  <meta name="theme-color" content="#1f5c3f">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="บ้านของฉัน">
+  <link rel="apple-touch-icon" href="/static/icon-192.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Thai:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #f7f8f6;
+      --surface: #ffffff;
+      --surface-soft: #f0f2ef;
+      --border: #e5e8e3;
+      --ink: #1c241e;
+      --muted: #68736a;
+      --brand: #1f5c3f;
+      --brand-hover: #174630;
+      --brand-soft: #eaf3ee;
+      --amber-soft: #fffbeb;
+      --amber: #b45309;
+      --danger: #c43227;
+      --danger-soft: #fef2f2;
+      --radius: 14px;
+      --shadow: 0 2px 10px rgba(20, 30, 20, 0.04);
+      --font: "Noto Sans Thai", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    body { margin: 0; font-family: var(--font); background: var(--bg); color: var(--ink); line-height: 1.55; }
+    .header { background: rgba(255,255,255,0.94); backdrop-filter: blur(10px); border-bottom: 1px solid var(--border); position: sticky; top: 0; z-index: 30; }
+    .header-inner { max-width: 980px; margin: 0 auto; padding: 12px 18px; display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+    .logo { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 17px; }
+    .logo-dot { width: 32px; height: 32px; border-radius: 10px; background: var(--brand); color: #fff; display: flex; align-items: center; justify-content: center; }
+    .seg-nav { display: inline-flex; background: var(--surface-soft); padding: 4px; border-radius: 12px; gap: 2px; }
+    .seg-btn { border: none; background: transparent; font: inherit; font-size: 13px; font-weight: 600; color: var(--muted); padding: 7px 12px; border-radius: 9px; cursor: pointer; display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; }
+    .seg-btn.active { background: var(--surface); color: var(--ink); box-shadow: 0 1px 3px rgba(0,0,0,0.08); }
+    .dot-badge { background: var(--brand); color: #fff; font-size: 11px; padding: 0 6px; border-radius: 999px; }
+    .btn { font: inherit; font-size: 14px; font-weight: 600; padding: 9px 16px; border-radius: 10px; border: none; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 40px; transition: transform 0.08s ease, background-color 0.15s ease, box-shadow 0.15s ease, filter 0.12s ease; user-select: none; -webkit-tap-highlight-color: transparent; }
+    .btn:active:not(:disabled), .action-chip:active:not(:disabled), .pill:active:not(:disabled), .tab:active { transform: scale(0.96) translateY(1.5px) !important; filter: brightness(0.9); box-shadow: inset 0 2px 6px rgba(0,0,0,0.22) !important; }
+    .btn:disabled { opacity: 0.78; cursor: not-allowed; }
+    .btn-primary { background: var(--brand); color: #fff; }
+    .btn-primary:hover { background: var(--brand-hover); }
+    .btn-ghost { background: var(--surface-soft); color: var(--ink); }
+    .btn-ghost:hover { background: #e3ebe6; }
+    .btn-outline { background: var(--surface); color: var(--brand); border: 1px solid #c7dad0; }
+    .btn-outline:hover { background: var(--brand-soft); }
+    .btn-danger { background: var(--danger-soft); color: var(--danger); }
+    .btn-sm { padding: 6px 12px; font-size: 13px; min-height: 34px; }
+    @keyframes btnSpin { to { transform: rotate(360deg); } }
+    @keyframes btnWorkingPulse { 0%, 100% { filter: brightness(1); } 50% { filter: brightness(1.08); } }
+    @keyframes topBarSlide { 0% { background-position: 200% 0; } 100% { background-position: -200% 0; } }
+    .btn.is-loading, .action-chip.is-loading, .pill.is-loading { background: #0f766e !important; color: #fff !important; border-color: #0f766e !important; transform: scale(0.98) translateY(1px); box-shadow: inset 0 2px 6px rgba(0,0,0,0.24) !important; pointer-events: none; cursor: wait; opacity: 0.96 !important; animation: btnWorkingPulse 1.2s ease-in-out infinite; }
+    .btn.is-loading::before, .action-chip.is-loading::before, .pill.is-loading::before { content: ''; width: 14px; height: 14px; border: 2px solid rgba(255,255,255,0.35); border-top-color: #fff; border-radius: 50%; display: inline-block; flex-shrink: 0; animation: btnSpin 0.7s linear infinite; }
+    #global-loading-bar { position: fixed; top: 0; left: 0; right: 0; height: 3.5px; z-index: 9999; opacity: 0; pointer-events: none; transition: opacity 0.18s ease; background: linear-gradient(90deg, #1f5c3f 0%, #10b981 35%, #f59e0b 55%, #1f5c3f 100%); background-size: 200% 100%; }
+    #global-loading-bar.active { opacity: 1; animation: topBarSlide 1.1s linear infinite; }
+    .container { max-width: 980px; margin: 0 auto; padding: 22px 18px 88px; }
+
+    /* Search & Quick Actions */
+    .search-block { display: flex; flex-direction: column; gap: 10px; }
+    .search-wrap { position: relative; display: flex; align-items: center; }
+    .search-icon { position: absolute; left: 16px; font-size: 18px; color: var(--muted); pointer-events: none; }
+    .search-input { width: 100%; height: 52px; padding: 0 18px 0 46px; border-radius: 16px; border: 1.5px solid var(--border); background: var(--surface); font: inherit; font-size: 15px; box-shadow: var(--shadow); }
+    .search-input:focus { outline: none; border-color: var(--brand); }
+    .search-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+    .action-chip { border: 1px solid var(--border); background: var(--surface); color: var(--ink); font: inherit; font-size: 13px; font-weight: 600; padding: 8px 13px; border-radius: 11px; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; box-shadow: var(--shadow); }
+    .action-chip:hover { border-color: var(--brand); color: var(--brand); }
+    .action-chip.ai-chip { background: var(--brand-soft); border-color: #c5dfd0; color: var(--brand); }
+
+    .semantic-banner { display: none; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; background: var(--brand-soft); color: var(--brand); padding: 10px 14px; border-radius: 12px; margin-top: 12px; font-size: 13px; font-weight: 600; }
+    .match-reason { margin-top: 5px; font-size: 12px; color: var(--brand); background: var(--brand-soft); padding: 3px 8px; border-radius: 7px; display: inline-block; }
+
+    .pills { display: flex; gap: 8px; margin-top: 14px; overflow-x: auto; padding-bottom: 4px; -webkit-overflow-scrolling: touch; }
+    .pill { border: 1px solid var(--border); background: var(--surface); color: var(--muted); font: inherit; font-size: 13px; font-weight: 600; padding: 7px 14px; border-radius: 999px; cursor: pointer; white-space: nowrap; }
+    .pill.active { background: var(--brand); border-color: var(--brand); color: #fff; }
+    .pill-add { border-style: dashed; color: var(--brand); background: #f5faf7; }
+    .section-meta { display: flex; justify-content: space-between; align-items: center; margin: 16px 0 12px; font-size: 13px; color: var(--muted); flex-wrap: wrap; gap: 8px; }
+    .items-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 14px; }
+    @media (max-width: 680px) { .items-grid { grid-template-columns: 1fr; } }
+    .item-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 14px; display: flex; align-items: center; gap: 14px; cursor: pointer; box-shadow: var(--shadow); transition: transform 0.12s; }
+    .item-card:hover { transform: translateY(-2px); border-color: #b7c9be; }
+    .thumb { width: 68px; height: 68px; border-radius: 12px; object-fit: cover; flex-shrink: 0; background: var(--brand-soft); display: flex; align-items: center; justify-content: center; font-size: 28px; }
+    .item-main { flex: 1; min-width: 0; }
+    .item-name { margin: 0 0 4px; font-size: 15px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .item-loc { font-size: 13px; color: var(--muted); display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+    .box-tag { background: var(--brand-soft); color: var(--brand); font-size: 12px; font-weight: 700; padding: 1px 8px; border-radius: 6px; }
+
+    .panel { background: var(--surface); border: 1px solid var(--border); border-radius: 18px; padding: 22px; box-shadow: var(--shadow); }
+    .panel-title { margin: 0 0 4px; font-size: 19px; font-weight: 700; }
+    .panel-sub { margin: 0 0 18px; font-size: 14px; color: var(--muted); }
+    .dropzone { border: 2px dashed #b9cfc2; background: var(--brand-soft); border-radius: 16px; padding: 28px 18px; text-align: center; cursor: pointer; }
+    .queue-list { display: flex; flex-direction: column; gap: 10px; margin-top: 18px; }
+    .queue-card { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border: 1px solid var(--border); border-radius: 12px; background: var(--surface); flex-wrap: wrap; }
+    .queue-card input[type="text"] { flex: 1; min-width: 150px; border: 1px solid var(--border); background: var(--surface-soft); font: inherit; font-size: 14px; font-weight: 600; padding: 6px 10px; border-radius: 8px; }
+    .angles-row { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; margin-bottom: 18px; }
+    @media (max-width: 640px) { .angles-row { grid-template-columns: 1fr; } }
+    .angle-card { background: var(--surface-soft); border-radius: 14px; padding: 14px; text-align: center; }
+    .step-card { display: flex; gap: 12px; padding: 12px 14px; background: var(--surface-soft); border-radius: 12px; margin-bottom: 8px; font-size: 14px; }
+
+    .modal-bg { display: none; position: fixed; inset: 0; background: rgba(20,28,22,0.48); backdrop-filter: blur(2px); z-index: 60; align-items: center; justify-content: center; padding: 16px; }
+    .modal-bg.open { display: flex; }
+    .modal { background: var(--surface); border-radius: 20px; width: 100%; max-width: 460px; max-height: 90vh; overflow-y: auto; padding: 22px; }
+    .modal-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; }
+    .modal-head h3 { margin: 0; font-size: 18px; }
+    .field { margin-bottom: 14px; }
+    .field label { display: block; font-size: 13px; font-weight: 600; margin-bottom: 6px; color: var(--muted); }
+    .input, .select { width: 100%; font: inherit; font-size: 14px; padding: 10px 12px; border-radius: 10px; border: 1.5px solid var(--border); background: var(--surface); }
+    .tip-box { background: var(--brand-soft); color: var(--brand); border-radius: 12px; padding: 12px 14px; font-size: 13px; margin-bottom: 14px; }
+    .warn-box { background: var(--amber-soft); color: var(--amber); border: 1px solid #fde68a; border-radius: 12px; padding: 10px 12px; font-size: 12px; margin-top: 10px; }
+    .snackbar { position: fixed; left: 50%; bottom: 84px; transform: translateX(-50%) translateY(24px); opacity: 0; visibility: hidden; pointer-events: none; background: var(--ink); color: #fff; padding: 12px 18px; border-radius: 12px; font-size: 14px; display: flex; align-items: center; gap: 14px; z-index: 80; transition: transform 0.25s, opacity 0.25s, visibility 0.25s; }
+    .snackbar.show { transform: translateX(-50%) translateY(0); opacity: 1; visibility: visible; pointer-events: auto; }
+    .snackbar button { background: #4ade80; color: #052e16; border: none; border-radius: 8px; padding: 5px 12px; font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; }
+
+    /* Phase 2 Room Styles */
+    .phase2-prefs { display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-bottom:16px; }
+    .gear-list { display:flex; flex-direction:column; gap:10px; margin-top:10px; }
+    .gear-card { border:1px solid var(--border); border-radius:14px; padding:14px 16px; background:#fff; }
+    .gear-head { display:flex; justify-content:space-between; align-items:flex-start; gap:10px; }
+    .gear-meta { font-size:13px; color:var(--muted); margin-top:4px; }
+    .store-links { display:flex; flex-wrap:wrap; gap:6px; margin-top:10px; }
+    .store-pill { display:inline-flex; align-items:center; gap:4px; padding:5px 11px; border-radius:999px; font-size:12px; font-weight:600; text-decoration:none; border:1px solid var(--border); background:#f8faf9; color:var(--brand); transition:background .15s; }
+    .store-pill:hover { background:#e7f3ec; }
+    .budget-banner { display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; padding:12px 16px; border-radius:12px; background:#eef6f1; color:var(--brand); font-size:14px; font-weight:600; margin-top:18px; }
+    .makeover-box { margin-top:20px; padding:16px; border:1px dashed var(--border); border-radius:16px; background:#fafcfb; }
+    .makeover-grid { display:grid; grid-template-columns:1fr 1fr; gap:14px; margin-top:14px; }
+    .makeover-frame { background:#fff; border:1px solid var(--border); border-radius:14px; overflow:hidden; }
+    .makeover-cap { padding:8px 12px; font-size:12px; font-weight:600; color:var(--muted); display:flex; justify-content:space-between; align-items:center; gap:6px; }
+    .pin-num-badge { display:inline-flex; align-items:center; justify-content:center; width:22px; height:22px; border-radius:999px; background:var(--brand); color:#fff; font-size:12px; font-weight:700; margin-right:6px; flex-shrink:0; }
+    .makeover-stage-wrap { width:100%; background:#1c2320; text-align:center; line-height:0; min-height:220px; display:flex; align-items:center; justify-content:center; }
+    .pin-stage { position:relative; display:inline-block; max-width:100%; line-height:0; }
+    .pin-stage img { display:block; max-height:320px; width:auto; max-width:100%; height:auto; }
+    .makeover-frame .before-img { display:block; max-height:320px; width:auto; max-width:100%; height:auto; margin:0 auto; }
+    .history-bar { margin-top:22px; padding-top:18px; border-top:1px solid var(--border); }
+    .history-grid { display:grid; grid-template-columns:repeat(auto-fill, minmax(210px, 1fr)); gap:10px; margin-top:10px; }
+    .history-card { display:flex; align-items:center; gap:10px; padding:10px; border:1px solid var(--border); border-radius:12px; background:#fff; cursor:pointer; text-align:left; transition:border-color .15s, background .15s; }
+    .history-card:hover { border-color:var(--brand); background:#f5faf7; }
+    .history-thumb { width:52px; height:52px; border-radius:8px; object-fit:cover; background:#eef1ef; flex-shrink:0; }
+    .gear-pin { position:absolute; transform:translate(-50%, -50%); width:19px; height:19px; border-radius:999px; background:rgba(31,92,63,.88); color:#fff; border:1.5px solid rgba(255,255,255,.95); font-size:10px; font-weight:700; display:flex; align-items:center; justify-content:center; cursor:pointer; box-shadow:0 2px 6px rgba(0,0,0,.35); z-index:4; transition:transform .16s, background .16s, box-shadow .16s, opacity .16s; padding:0; line-height:1; }
+    .gear-pin:hover, .gear-pin.active { transform:translate(-50%, -50%) scale(1.22); background:#d97706; box-shadow:0 0 0 5px rgba(217,119,6,.32), 0 2px 8px rgba(0,0,0,.4); z-index:10; }
+    .pin-stage.hide-pins .gear-pin, .pin-stage.hide-pins .pin-glass-bar { opacity:0; pointer-events:none; }
+    .pin-glass-bar { position:absolute; left:8px; right:8px; bottom:8px; background:rgba(20,28,24,.84); backdrop-filter:blur(6px); color:#fff; padding:6px 10px; border-radius:9px; font-size:12px; line-height:1.35; z-index:8; display:none; align-items:center; gap:7px; box-shadow:0 4px 12px rgba(0,0,0,.25); }
+    .pin-glass-bar.show { display:flex; }
+    .pin-toggle-btn { border:1px solid var(--border); background:#fff; color:var(--muted); border-radius:999px; padding:2px 9px; font-size:11px; font-weight:600; cursor:pointer; }
+    .pin-toggle-btn:hover { color:var(--brand); border-color:var(--brand); }
+    .pin-legend { display:grid; grid-template-columns:repeat(auto-fit, minmax(220px, 1fr)); gap:8px; margin-top:12px; }
+    .pin-legend-item { display:flex; align-items:flex-start; gap:8px; padding:10px 12px; border-radius:12px; border:1px solid var(--border); background:#fff; cursor:pointer; transition:border-color .15s, background .15s; }
+    .pin-legend-item:hover, .pin-legend-item.active { border-color:#d97706; background:#fffbeb; }
+
+    /* Phase 3: Smart Placement & QR Scanner */
+    .place-card { margin-top: 18px; border: 1.5px solid #c5dfd0; background: #fafdfb; border-radius: 16px; padding: 18px; }
+    .place-badge { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 999px; font-size: 12px; font-weight: 700; margin-bottom: 10px; }
+    .place-badge.existing { background: var(--brand-soft); color: var(--brand); }
+    .place-badge.new-spot { background: var(--amber-soft); color: var(--amber); }
+    .place-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-top: 12px; }
+    .alt-list { display: flex; flex-direction: column; gap: 8px; margin-top: 12px; }
+    .alt-btn { text-align: left; border: 1px solid var(--border); background: #fff; border-radius: 11px; padding: 10px 12px; cursor: pointer; font: inherit; font-size: 13px; }
+    .alt-btn:hover { border-color: var(--brand); background: #f5faf7; }
+    #qr-reader { width: 100%; border-radius: 14px; overflow: hidden; background: #141c18; min-height: 240px; }
+
+    /* Mobile Bottom Navigation */
+    .mobile-bottom-nav { display: none; }
+    @media (max-width: 680px) {
+      .phase2-prefs, .makeover-grid, .place-grid { grid-template-columns: 1fr; }
+      .seg-nav, .header-qr-btn { display: none; }
+      .search-actions { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+      .action-chip { justify-content: center; padding: 8px 6px; font-size: 12px; white-space: nowrap; }
+      .container { padding: 16px 14px 96px; }
+      .panel { padding: 16px; }
+      .mobile-bottom-nav {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        position: fixed;
+        left: 0; right: 0; bottom: 0;
+        background: rgba(255,255,255,0.96);
+        backdrop-filter: blur(12px);
+        border-top: 1px solid var(--border);
+        padding: 6px 6px calc(6px + env(safe-area-inset-bottom));
+        z-index: 45;
+      }
+      .mb-btn {
+        border: none; background: transparent; font: inherit; font-size: 11px; font-weight: 600;
+        color: var(--muted); padding: 6px 4px; border-radius: 10px; cursor: pointer;
+        display: flex; flex-direction: column; align-items: center; gap: 2px;
+      }
+      .mb-btn .mb-ico { font-size: 19px; line-height: 1.1; }
+      .mb-btn.active { color: var(--brand); background: var(--brand-soft); }
+    }
+    .room-context-grid { display:grid; grid-template-columns: 1fr 1fr; gap:12px; margin-bottom:12px; }
+    .mode-switch-card { display:flex; align-items:center; justify-content:space-between; gap:12px; padding:10px 14px; border:1px solid var(--border); border-radius:12px; background:#f8faf9; margin-bottom:14px; cursor:pointer; }
+    .mode-switch-card.active { border-color:var(--brand); background:#edf7f2; }
+    .mode-switch-left { display:flex; flex-direction:column; gap:2px; }
+    .mode-switch-title { font-size:14px; font-weight:700; color:var(--ink); display:flex; align-items:center; gap:6px; }
+    .mode-switch-sub { font-size:12px; color:var(--muted); }
+    .toggle-pill { position:relative; width:46px; height:26px; flex-shrink:0; }
+    .toggle-pill input { opacity:0; width:0; height:0; }
+    .toggle-slider { position:absolute; inset:0; background:#cbd5e1; border-radius:999px; transition:0.2s; }
+    .toggle-slider:before { content:""; position:absolute; width:20px; height:20px; left:3px; top:3px; background:#fff; border-radius:50%; transition:0.2s; box-shadow:0 1px 3px rgba(0,0,0,0.2); }
+    .toggle-pill input:checked + .toggle-slider { background:var(--brand); }
+    .toggle-pill input:checked + .toggle-slider:before { transform:translateX(20px); }
+    .zone-grid { display:grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap:10px; margin-top:8px; }
+    .zone-card { background:#f8faf9; border:1px solid var(--border); border-radius:12px; padding:12px 14px; font-size:13px; min-width:0; }
+    .zone-card-title { font-weight:700; color:var(--ink); margin-bottom:6px; display:flex; flex-direction:column; align-items:flex-start; gap:5px; line-height:1.4; }
+    .zone-vol-badge { font-size:11px; font-weight:600; background:#e2e8f0; color:#334155; padding:2px 8px; border-radius:999px; white-space:normal; }
+    .phase2-box { margin-top:14px; padding:12px 14px; border:1px dashed #cbd5e1; border-radius:12px; background:#fafafa; }
+    .floorplan-card { background:#f8faf9; border:1px solid var(--border); border-radius:12px; padding:12px 14px; margin-bottom:12px; }
+    .floorplan-row { display:flex; flex-wrap:wrap; align-items:center; gap:10px; justify-content:space-between; }
+    .dim-inputs { display:flex; align-items:center; gap:6px; flex-wrap:wrap; }
+    .dim-inputs input { width:78px; padding:7px 9px; font-size:13px; }
+    .fp-preview-wrap { display:none; align-items:center; gap:10px; margin-top:10px; padding-top:10px; border-top:1px dashed var(--border); }
+    .fp-preview-wrap img { width:110px; height:76px; object-fit:cover; border-radius:8px; border:1px solid var(--border); background:#fff; }
+    .fp-toolbar { display:flex; flex-wrap:wrap; gap:6px; margin-bottom:8px; }
+    .fp-tool-btn { display:inline-flex; align-items:center; gap:5px; border:1px solid var(--border); background:#fff; color:var(--ink); border-radius:999px; padding:5px 10px; font-size:12px; font-weight:600; cursor:pointer; }
+    .fp-tool-btn.active { background:var(--brand); color:#fff; border-color:var(--brand); }
+    .fp-tool-btn svg { width:14px; height:14px; flex-shrink:0; }
+    .fp-custom-del { display:inline-flex; align-items:center; justify-content:center; width:15px; height:15px; border-radius:999px; margin-left:2px; font-size:11px; line-height:1; opacity:0.65; }
+    .fp-custom-del:hover { opacity:1; background:rgba(0,0,0,0.12); }
+    .fp-ctrl-bar { display:flex; flex-wrap:wrap; align-items:center; gap:6px; margin-bottom:10px; padding:7px 10px; background:#f8fafc; border:1px solid var(--border); border-radius:10px; }
+    .fp-ctrl-btn { border:1px solid var(--border); background:#fff; color:var(--ink); border-radius:8px; padding:4px 10px; font-size:12px; font-weight:600; cursor:pointer; }
+    .fp-ctrl-btn:disabled { opacity:0.45; cursor:not-allowed; }
+    .fp-ctrl-btn.accent { background:#ecfdf5; border-color:#10b981; color:#047857; }
+    .fp-canvas-wrap { border:1px solid var(--border); border-radius:12px; overflow:hidden; background:#fff; touch-action:none; }
+    .fp-canvas-wrap canvas { width:100%; height:auto; display:block; cursor:crosshair; }
+    .audit-review-box { display:none; margin-top:18px; padding:16px; border:1.5px solid #0ea5e9; border-radius:14px; background:#f0f9ff; }
+    .audit-review-box h3 { margin:0 0 8px; font-size:16px; color:#0369a1; }
+    .audit-meta-pills { display:flex; flex-wrap:wrap; gap:6px; margin:8px 0 12px; }
+    .audit-pill { font-size:12px; background:#fff; border:1px solid #bae6fd; color:#0c4a6e; padding:3px 9px; border-radius:999px; }
+    .analyze-action-row { display:flex; flex-wrap:wrap; gap:10px; align-items:center; }
+    .makeover-tabs { display:flex; flex-wrap:wrap; gap:6px; margin-top:12px; }
+    .makeover-tab-btn { border:1px solid var(--border); background:#fff; color:var(--ink); border-radius:999px; padding:5px 12px; font-size:12px; font-weight:600; cursor:pointer; }
+    .makeover-tab-btn.active { background:var(--brand); color:#fff; border-color:var(--brand); }
+    .angle-card { display:flex; flex-direction:column; gap:8px; }
+    .angle-preview-wrap { position:relative; display:none; border-radius:10px; overflow:hidden; border:1px solid var(--border); background:#0f172a; }
+    .angle-preview-wrap img { width:100%; height:120px; object-fit:cover; display:block; }
+    .angle-clear-btn { position:absolute; top:6px; right:6px; background:rgba(15,23,42,0.75); color:#fff; border:none; border-radius:999px; width:24px; height:24px; font-size:12px; cursor:pointer; }
+    .angle-btn-row { display:flex; gap:6px; flex-wrap:wrap; }
+    .guided-cam-stage { position:relative; width:100%; aspect-ratio:4/3; background:#000; border-radius:14px; overflow:hidden; }
+    .guided-cam-stage video { width:100%; height:100%; object-fit:cover; display:block; }
+    .cam-grid-overlay { position:absolute; inset:0; pointer-events:none; background-image:linear-gradient(to right, rgba(255,255,255,0.28) 1px, transparent 1px), linear-gradient(to bottom, rgba(255,255,255,0.28) 1px, transparent 1px); background-size:33.333% 33.333%; border:1px solid rgba(255,255,255,0.25); }
+    .cam-horizon-line { position:absolute; left:15%; right:15%; top:50%; border-top:1px dashed rgba(250,204,21,0.75); pointer-events:none; }
+    .cam-ghost-overlap { position:absolute; left:0; top:0; bottom:0; width:20%; overflow:hidden; pointer-events:none; display:none; border-right:2px dashed #34d399; }
+    .cam-ghost-overlap canvas { width:100%; height:100%; object-fit:cover; opacity:0.42; display:block; }
+    .cam-ghost-tag { position:absolute; bottom:6px; left:4px; right:4px; background:rgba(16,185,129,0.85); color:#fff; font-size:10px; font-weight:700; text-align:center; border-radius:6px; padding:2px 4px; }
+    .cam-guide-banner { background:#0f172a; color:#f8fafc; padding:8px 12px; border-radius:10px; font-size:13px; margin-bottom:10px; line-height:1.4; }
+    @media (max-width: 720px) { .room-context-grid { grid-template-columns: 1fr; } }
+    @media print {
+      @page { margin: 12mm; }
+      body { background: #fff !important; }
+      body > *:not(#modal-box) { display: none !important; }
+      #modal-box {
+        display: block !important;
+        position: static !important;
+        background: #fff !important;
+        padding: 0 !important;
+      }
+      #modal-box .modal {
+        box-shadow: none !important;
+        border: 2px dashed #334155 !important;
+        border-radius: 14px !important;
+        max-width: 360px !important;
+        width: 100% !important;
+        margin: 0 auto !important;
+        padding: 18px !important;
+        max-height: none !important;
+        overflow: visible !important;
+      }
+      #modal-box .modal-head,
+      #modal-box .box-search-row,
+      #modal-box .no-print,
+      #modal-box .warn-box { display: none !important; }
+      #modal-box .qr-print-header {
+        background: #fff !important;
+        border: none !important;
+        border-bottom: 1px solid #cbd5e1 !important;
+        border-radius: 0 !important;
+        padding: 0 0 14px 0 !important;
+        margin-bottom: 12px !important;
+      }
+      #modal-box .qr-print-img {
+        width: 132px !important;
+        height: 132px !important;
+        padding: 0 !important;
+      }
+      #modal-box .qr-print-code {
+        font-size: 24px !important;
+        color: #0f172a !important;
+      }
+      #modal-box .queue-card {
+        border: 1px solid #e2e8f0 !important;
+        padding: 6px 10px !important;
+        background: #fff !important;
+      }
+    }
+  </style>
+</head>
+<body>
+<div id="global-loading-bar" aria-hidden="true"></div>
+
+  <header class="header">
+    <div class="header-inner">
+      <div class="logo">
+        <div class="logo-dot">🏠</div>
+        <span>บ้านของฉัน</span>
+      </div>
+      <nav class="seg-nav">
+        <button class="seg-btn active" id="nav-home" onclick="switchView('home')">ของในบ้าน</button>
+        <button class="seg-btn" id="nav-upload" onclick="switchView('upload')">
+          เพิ่มรูปให้ AI ช่วย <span class="dot-badge" id="nav-queue-count" style="display:none">0</span>
+        </button>
+        <button class="seg-btn" id="nav-place" onclick="switchView('place')">ควรเก็บไหน?</button>
+        <button class="seg-btn" id="nav-room" onclick="switchView('room')">ช่วยจัดห้องรก</button>
+      </nav>
+      <div style="display:flex; gap:6px; align-items:center;">
+        <a class="btn btn-ghost btn-sm" href="/shop" title="ค้นหาด่วนบนมือถือก่อนซื้อของ" style="text-decoration:none; white-space:nowrap;">🛒 เช็กก่อนซื้อ</a>
+        <a class="btn btn-ghost btn-sm" href="/guide" target="_blank" rel="noopener" title="คู่มือการใช้งานระบบ" style="text-decoration:none; white-space:nowrap;">📖 คู่มือ</a>
+        <button class="btn btn-ghost btn-sm" id="btn-family-modal" onclick="openFamilyOrAuthModal()" title="บัญชีและสมาชิกในบ้าน" style="white-space:nowrap;">👤 เข้าสู่ระบบ</button>
+        <button class="btn btn-outline btn-sm header-qr-btn" onclick="openQrScanner()" title="สแกน QR ข้างกล่อง">📷 QR</button>
+        <button class="btn btn-primary btn-sm" onclick="openAddModal()">＋ เพิ่มของ</button>
+      </div>
+    </div>
+  </header>
+
+  <!-- VIEW 1: HOME -->
+  <main class="container" id="view-home">
+    <div class="search-block">
+      <div class="search-wrap">
+        <span class="search-icon">🔍</span>
+        <input type="search" id="search-input" class="search-input" placeholder="กำลังหาอะไรอยู่? พิมพ์ชื่อของ รหัสกล่อง หรือภาษาคน เช่น หัวแปลงปลั๊กไปญี่ปุ่น">
+      </div>
+      <div class="search-actions">
+        <button class="action-chip ai-chip" id="btn-semantic-search" onclick="runSemanticSearch()">✨ ค้นหา AI</button>
+        <button class="action-chip" onclick="openQrScanner()">📷 สแกน QR</button>
+        <button class="action-chip" onclick="openBoxModal('A-01')">📦 ดูตามกล่อง</button>
+      </div>
+    </div>
+    <div class="semantic-banner" id="semantic-banner">
+      <span id="semantic-banner-text"></span>
+      <button class="btn btn-ghost btn-sm" onclick="clearSemanticSearch()">กลับโหมดค้นหาปกติ</button>
+    </div>
+    <div class="pills" id="room-pills"></div>
+    <div id="lifecycle-alert-banner" style="display:none; background:#fff8eb; border:1px solid #f5d08a; border-radius:14px; padding:12px 14px; margin-bottom:14px; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap;">
+      <div style="font-size:13px; color:#7a4b00;">
+        <strong>⏰ แจ้งเตือนดูแลของในบ้าน:</strong> <span id="lifecycle-alert-text"></span>
+      </div>
+      <div style="display:flex; gap:6px; flex-wrap:wrap;">
+        <button type="button" class="btn btn-outline btn-sm" id="btn-filter-expiry" onclick="setLifecycleFilter('expiry')" style="background:#fff;">⏰ ใกล้หมดอายุ</button>
+        <button type="button" class="btn btn-outline btn-sm" id="btn-filter-dead" onclick="setLifecycleFilter('dead')" style="background:#fff;">🕸️ ไม่ได้ใช้นาน</button>
+        <button type="button" class="btn btn-ghost btn-sm" id="btn-filter-clear" onclick="setLifecycleFilter('')" style="display:none;">แสดงทั้งหมด</button>
+      </div>
+    </div>
+    <div class="section-meta">
+      <span id="result-summary">กำลังโหลด...</span>
+      <span id="sys-status" style="font-size:12px;"></span>
+    </div>
+    <section class="items-grid" id="items-grid"></section>
+  </main>
+
+  <!-- VIEW 2: BULK AI PHOTO UPLOAD -->
+  <main class="container" id="view-upload" style="display:none;">
+    <section class="panel">
+      <h2 class="panel-title">อัปโหลดรูปให้ AI ช่วยจดรายการ</h2>
+      <p class="panel-sub">เลือกรูปหลายๆ รูปพร้อมกัน ระบบจะส่งให้ Gemini Vision AI อ่านชื่อของและวิธีเก็บให้โดยอัตโนมัติ</p>
+
+      <div style="display:flex; gap:10px; margin-bottom:14px; flex-wrap:wrap; align-items:center;">
+        <label style="font-size:13px; font-weight:600; color:var(--muted);">โหมดสแกน:</label>
+        <select id="scan-mode" class="select" style="width:auto;">
+          <option value="single">1 รูป = ของ 1 ชิ้น</option>
+          <option value="batch_box">1 รูป = ของหลายชิ้นในกล่องเดียว (Batch Scan)</option>
+        </select>
+      </div>
+
+      <div class="dropzone" onclick="document.getElementById('bulk-input').click()">
+        <input type="file" id="bulk-input" accept="image/*" multiple style="display:none" onchange="uploadForAIScan(this.files)">
+        <div style="font-size:32px; margin-bottom:6px;">📷</div>
+        <div id="dropzone-label" style="font-weight:700; font-size:15px; color:var(--brand);">คลิกเลือกรูป หรือถ่ายภาพ (JPEG / PNG / WebP)</div>
+        <div style="font-size:13px; color:var(--muted); margin-top:4px;">ตรวจสอบไฟล์อัตโนมัติ ล้างพิกัด GPS และย่อขนาดก่อนส่ง AI</div>
+      </div>
+
+      <div class="queue-list" id="queue-list"></div>
+      <div id="queue-footer" style="display:none; justify-content:flex-end; margin-top:18px;">
+        <button class="btn btn-primary" onclick="saveSelectedQueue()">บันทึกที่เลือกเข้าบ้าน</button>
+      </div>
+    </section>
+  </main>
+
+  <!-- VIEW 3: SMART PLACEMENT ADVISOR (PHASE 3) -->
+  <main class="container" id="view-place" style="display:none;">
+    <section class="panel">
+      <h2 class="panel-title">🧭 ซื้อของใหม่มา ควรเก็บกล่องไหนดี?</h2>
+      <p class="panel-sub">ถ่ายรูปหรือพิมพ์ชื่อของชิ้นใหม่ AI จะตรวจดูกล่องและจุดเก็บที่มีอยู่จริงในบ้านแล้วแนะนำจุดที่เข้าพวกที่สุดให้ทันที</p>
+
+      <div class="field">
+        <label>ชื่อสิ่งของ (พิมพ์อย่างเดียว หรือถ่ายรูปอย่างเดียวก็ได้)</label>
+        <input type="text" id="place-item-name" class="input" placeholder="เช่น หัวแปลงปลั๊กเดินทาง, สาย HDMI 2 เมตร, กรรไกรตัดกิ่ง">
+      </div>
+      <div class="field">
+        <label>ถ่ายรูปหรือแนบภาพสิ่งของ (ไม่บังคับ)</label>
+        <input type="file" id="place-item-file" accept="image/*" capture="environment" class="input">
+      </div>
+      <button class="btn btn-primary" id="btn-suggest-placement" onclick="runSmartPlacement()">🧭 ให้ AI แนะนำจุดเก็บที่เหมาะที่สุด</button>
+
+      <div id="place-result" style="display:none;"></div>
+    </section>
+  </main>
+
+  <!-- VIEW 4: ROOM HELPER -->
+  <main class="container" id="view-room" style="display:none;">
+    <section class="panel">
+      <h2 class="panel-title">ผู้ช่วยจัดห้องรก (สูงสุด 4 มุม)</h2>
+      <p class="panel-sub">แนบรูปห้อง 1–4 มุม (แนะนำถ่ายซ้อนขอบ ~20% หรือใช้กล้องเส้นไกด์ในแอป) เพื่อให้ AI เห็นครบทุกด้านและจำลองภาพ Before/After</p>
+
+      <div class="angles-row">
+        <div class="angle-card">
+          <strong>มุม 1: หน้าประตู</strong>
+          <div class="angle-preview-wrap" id="angle-prev-0"><img id="angle-img-0" alt="มุม 1"><button type="button" class="angle-clear-btn" onclick="clearAnglePhoto(0)">✕</button></div>
+          <div class="angle-btn-row">
+            <button type="button" class="btn btn-primary btn-sm" onclick="openGuidedCamera(0)">📷 กล้องเส้นไกด์</button>
+            <button type="button" class="btn btn-ghost btn-sm" onclick="document.getElementById('room-f1').click()">🖼️ เลือกไฟล์</button>
+          </div>
+          <input type="file" id="room-f1" accept="image/*" style="display:none;" onchange="onAngleFileSelected(0, this)">
+        </div>
+        <div class="angle-card">
+          <strong>มุม 2: ด้านซ้าย / มุมกว้าง</strong>
+          <div class="angle-preview-wrap" id="angle-prev-1"><img id="angle-img-1" alt="มุม 2"><button type="button" class="angle-clear-btn" onclick="clearAnglePhoto(1)">✕</button></div>
+          <div class="angle-btn-row">
+            <button type="button" class="btn btn-primary btn-sm" onclick="openGuidedCamera(1)">📷 กล้องเส้นไกด์</button>
+            <button type="button" class="btn btn-ghost btn-sm" onclick="document.getElementById('room-f2').click()">🖼️ เลือกไฟล์</button>
+          </div>
+          <input type="file" id="room-f2" accept="image/*" style="display:none;" onchange="onAngleFileSelected(1, this)">
+        </div>
+        <div class="angle-card">
+          <strong>มุม 3: ด้านขวา / จุดที่รกสุด</strong>
+          <div class="angle-preview-wrap" id="angle-prev-2"><img id="angle-img-2" alt="มุม 3"><button type="button" class="angle-clear-btn" onclick="clearAnglePhoto(2)">✕</button></div>
+          <div class="angle-btn-row">
+            <button type="button" class="btn btn-primary btn-sm" onclick="openGuidedCamera(2)">📷 กล้องเส้นไกด์</button>
+            <button type="button" class="btn btn-ghost btn-sm" onclick="document.getElementById('room-f3').click()">🖼️ เลือกไฟล์</button>
+          </div>
+          <input type="file" id="room-f3" accept="image/*" style="display:none;" onchange="onAngleFileSelected(2, this)">
+        </div>
+        <div class="angle-card">
+          <strong>มุม 4: ผนังฝั่งประตู (เสริม)</strong>
+          <div class="angle-preview-wrap" id="angle-prev-3"><img id="angle-img-3" alt="มุม 4"><button type="button" class="angle-clear-btn" onclick="clearAnglePhoto(3)">✕</button></div>
+          <div class="angle-btn-row">
+            <button type="button" class="btn btn-primary btn-sm" onclick="openGuidedCamera(3)">📷 กล้องเส้นไกด์</button>
+            <button type="button" class="btn btn-ghost btn-sm" onclick="document.getElementById('room-f4').click()">🖼️ เลือกไฟล์</button>
+          </div>
+          <input type="file" id="room-f4" accept="image/*" style="display:none;" onchange="onAngleFileSelected(3, this)">
+        </div>
+      </div>
+
+      <div class="phase2-prefs">
+        <div class="field" style="margin-bottom:0;">
+          <label>งบประมาณอุปกรณ์จัดเก็บ</label>
+          <select id="room-budget" class="select">
+            <option value="0">งบ 0 บาท — คัดออก 3 กอง + DIY ของในบ้านก่อนซื้อ</option>
+            <option value="1000">ประหยัด — ไม่เกิน 1,000 บาท</option>
+            <option value="2000" selected>คุ้มค่า — ไม่เกิน 2,000 บาท</option>
+            <option value="3500">จัดเต็ม — ไม่เกิน 3,500 บาท</option>
+            <option value="6000">พรีเมียม — ไม่เกิน 6,000 บาท</option>
+          </select>
+        </div>
+        <div class="field" style="margin-bottom:0;">
+          <label>สไตล์ที่อยากจัด</label>
+          <select id="room-style" class="select">
+            <option value="มินิมอล สบายตา">มินิมอล สบายตา (ขาว/ครีม)</option>
+            <option value="กล่องใส หาง่าย">กล่องใส มองเห็นของหาง่าย</option>
+            <option value="โทนอบอุ่น ไม้-ขาว">โทนอบอุ่น ไม้-ขาว (Muji)</option>
+            <option value="ทนทาน ใช้งานหนัก">ทนทาน แข็งแรง ใช้งานหนัก</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="field" style="margin:12px 0 10px;">
+        <label>🧠 สไตล์คนอยู่ (เลือกให้ตรงนิสัย จะได้ไม่กลับมารกซ้ำ)</label>
+        <select id="room-profile" class="select">
+          <option value="visible_detailed" selected>เห็นชัด แยกหมวดเป๊ะ (สายระบบ — กล่องใส + ป้ายชื่อ/QR)</option>
+          <option value="hidden_detailed">เรียบปิดทึบ แยกย่อย (สายมินิมอล — กล่องทึบมีฝา ภายนอกโล่ง)</option>
+          <option value="visible_simple">เห็นชัด หยิบง่าย ไม่แยกย่อย (สายขี้ลืม — ตะกร้าเปิด โยนเก็บง่าย)</option>
+          <option value="senior_friendly">บ้านผู้สูงอายุ (เน้นสะดวก ปลอดภัย — วางระดับเอว-สายตา เคลียร์พื้น 100%)</option>
+        </select>
+      </div>
+
+      <div class="room-context-grid">
+        <div class="field" style="margin-bottom:0;">
+          <label>ประเภท / เป้าหมายของห้องนี้</label>
+          <select id="room-purpose" class="select">
+            <option value="ห้องเก็บของ / อเนกประสงค์" selected>ห้องเก็บของ / อเนกประสงค์ (เน้นจุและหาง่าย)</option>
+            <option value="ห้องทำงาน / อ่านหนังสือ">ห้องทำงาน / อ่านหนังสือ</option>
+            <option value="ห้องนอน">ห้องนอน</option>
+            <option value="ห้องนั่งเล่น">ห้องนั่งเล่น</option>
+            <option value="ห้องครัว / เตรียมอาหาร">ห้องครัว / เตรียมอาหาร</option>
+            <option value="ตู้เสื้อผ้า / มุมแต่งตัว">ตู้เสื้อผ้า / มุมแต่งตัว</option>
+          </select>
+        </div>
+        <div class="field" style="margin-bottom:0;">
+          <label>ของที่ห้ามย้าย / ของที่ถูกบังมองไม่เห็นในภาพ (ไม่บังคับ)</label>
+          <input type="text" id="room-permanent" class="input" placeholder="เช่น ตู้กระจก, ปริ้นเตอร์, มีโต๊ะซ่อนหลังม้านั่งฝั่งซ้าย">
+        </div>
+      </div>
+
+      <label class="mode-switch-card" id="deep-mode-card" for="room-deep-mode">
+        <div class="mode-switch-left">
+          <div class="mode-switch-title">🔬 โหมด Deep Analysis <span class="box-tag" style="font-size:11px;">2-Pass + Pro Model</span></div>
+          <div class="mode-switch-sub">สแกนของรายโซนละเอียดขึ้นสำหรับห้องที่ของแน่นมาก (ใช้เวลาวิเคราะห์นานกว่าโหมดปกติเล็กน้อย)</div>
+        </div>
+        <span class="toggle-pill">
+          <input type="checkbox" id="room-deep-mode" onchange="document.getElementById('deep-mode-card').classList.toggle('active', this.checked)">
+          <span class="toggle-slider"></span>
+        </span>
+      </label>
+
+      <div class="floorplan-card">
+        <div class="floorplan-row">
+          <div class="dim-inputs">
+            <strong style="font-size:13px;">📐 ขนาดห้อง (ไม่บังคับ):</strong>
+            <input type="number" id="room-dim-w" class="input" step="0.1" min="0.5" max="30" placeholder="กว้าง">
+            <span style="font-size:12px; color:var(--muted);">×</span>
+            <input type="number" id="room-dim-l" class="input" step="0.1" min="0.5" max="30" placeholder="ยาว">
+            <span style="font-size:12px; color:var(--muted);">เมตร</span>
+          </div>
+          <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            <button type="button" class="btn btn-ghost btn-sm" onclick="openFloorplanModal()">✏️ วาดผังห้อง 2D</button>
+            <button type="button" class="btn btn-ghost btn-sm" onclick="document.getElementById('room-floorplan-file').click()">🗺️ อัปโหลดผังห้อง</button>
+            <input type="file" id="room-floorplan-file" accept="image/*" style="display:none;" onchange="onFloorplanFileSelected(this)">
+          </div>
+        </div>
+        <div class="fp-preview-wrap" id="floorplan-preview-wrap">
+          <img id="floorplan-preview-img" alt="ผังห้อง 2D">
+          <div style="flex:1; font-size:12px; color:var(--muted);">แนบผังห้อง 2D แล้ว — AI จะใช้เชื่อมความลึกและตำแหน่งของที่ถูกบังให้อัตโนมัติ</div>
+          <button type="button" class="btn btn-ghost btn-sm" onclick="clearFloorplan()">✕ ลบผัง</button>
+        </div>
+      </div>
+
+      <div class="analyze-action-row">
+        <button class="btn btn-primary" id="btn-audit-room" onclick="runRoomAudit()">🔎 ขั้นที่ 1: สแกนสำรวจห้อง (ตรวจแก้ก่อนวางแผน)</button>
+        <button class="btn btn-ghost" id="btn-analyze-room" onclick="runRoomAnalysis(false)">⚡ วิเคราะห์รวดเดียว (Pass 1+2)</button>
+      </div>
+
+      <div class="audit-review-box" id="room-audit-review">
+        <h3>🔎 ผลสแกนห้องเบื้องต้น (Pass 1) — ตรวจดูและเติมจุดที่กล้องมองไม่เห็นก่อนวางแผน</h3>
+        <div style="font-size:13px; color:#0c4a6e; margin-bottom:8px;" id="audit-review-meta"></div>
+        <div class="zone-grid" id="audit-review-zones"></div>
+        <div style="margin-top:10px; font-size:12px; font-weight:700; color:#0c4a6e;">เฟอร์นิเจอร์ถาวร / พื้นที่ว่างที่ AI ตรวจพบ:</div>
+        <div class="audit-meta-pills" id="audit-review-pills"></div>
+        <div class="field" style="margin-bottom:10px;">
+          <label style="color:#0c4a6e;">✏️ แก้ไขหรือเติมข้อมูลที่กล้องมองไม่เห็น (AI จะยึดข้อมูลนี้เป็นหลักในขั้นที่ 2)</label>
+          <textarea id="room-audit-corrections" class="input" rows="3" placeholder="เช่น หลังม้านั่งไม้ฝั่งซ้ายมีโต๊ะลึก 60 ซม. วางของเต็มทั้งบนและใต้โต๊ะ (~300 ลิตร) ห้ามดันม้านั่งชิดกำแพง"></textarea>
+        </div>
+        <div style="display:flex; justify-content:flex-end; gap:8px; flex-wrap:wrap;">
+          <button type="button" class="btn btn-ghost btn-sm" onclick="document.getElementById('room-audit-review').style.display='none'">ซ่อน</button>
+          <button type="button" class="btn btn-primary" id="btn-confirm-pass2" onclick="runRoomAnalysis(true)">🪄 ขั้นที่ 2: ยืนยันข้อมูล & วางแผนจัดเก็บ + คำนวณอุปกรณ์</button>
+        </div>
+      </div>
+
+      <div id="room-result" style="display:none; margin-top:20px; border-top:1px solid var(--border); padding-top:20px;">
+        <div class="tip-box" id="room-summary"></div>
+        <div id="room-playbook-alerts" style="display:none; margin-bottom:14px;"></div>
+        <div id="room-zones-wrap" style="display:none; margin-bottom:16px;"></div>
+        <h3 style="margin:0 0 10px; font-size:16px;">แผนจัดห้องทีละขั้นตอน</h3>
+        <div id="room-steps"></div>
+        <div id="room-diy-wrap" style="display:none; margin-top:14px;"></div>
+
+        <div class="budget-banner" id="room-budget-banner" style="display:none;"></div>
+        <div id="room-budget-note" style="display:none; margin:0 0 12px;"></div>
+        <div class="gear-list" id="room-gear"></div>
+        <div id="room-phase2-wrap" style="display:none;"></div>
+
+        <div class="makeover-box">
+          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
+            <div>
+              <strong style="font-size:15px;">✨ จำลองภาพก่อน-หลังจัดเก็บ (AI Before / After)</strong>
+            </div>
+            <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+              <select id="makeover-angle-select" class="select" style="width:auto; min-height:34px; padding:5px 10px; font-size:13px;" title="เลือกมุมที่ต้องการจำลองภาพ After"></select>
+              <button class="btn btn-primary btn-sm" id="btn-makeover" onclick="runRoomMakeover()">🎨 สร้างภาพหลังจัดเก็บ</button>
+            </div>
+          </div>
+          <div id="makeover-output" style="display:none;"></div>
+        </div>
+
+        <h3 style="margin:20px 0 10px; font-size:15px;">ติ๊กเลือกของที่อยากจดลงแอปเก็บไว้</h3>
+        <div id="room-checklist" class="queue-list" style="margin-top:0;"></div>
+        <div style="display:flex; justify-content:flex-end; margin-top:14px;">
+          <button class="btn btn-primary" onclick="importRoomChecklist()">บันทึกรายการที่ติ๊กไว้</button>
+        </div>
+      </div>
+
+      <div class="history-bar" id="room-history-bar" style="display:none;">
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
+          <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+            <h3 style="margin:0; font-size:15px;" id="room-history-title">🕒 ประวัติภาพ Before/After ทั้งหมด</h3>
+            <span class="box-tag" id="room-history-lock-badge" style="display:none; background:#fef3c7; color:#92400e;">🔒 ล็อกด้วย PIN</span>
+          </div>
+          <div style="display:flex; align-items:center; gap:6px;">
+            <button type="button" class="btn btn-ghost btn-sm" id="btn-history-relock" onclick="lockRoomHistoryNow()" style="display:none;">🔒 ล็อกทันที</button>
+            <button type="button" class="btn btn-outline btn-sm" id="btn-history-toggle" onclick="toggleRoomHistory()">▸ เปิดดูประวัติ</button>
+          </div>
+        </div>
+        <div class="history-grid" id="room-history-list" style="display:none; margin-top:12px;"></div>
+      </div>
+    </section>
+  </main>
+
+  <!-- MOBILE BOTTOM NAVIGATION -->
+  <nav class="mobile-bottom-nav" aria-label="เมนูหลักบนมือถือ">
+    <button class="mb-btn active" id="mb-home" onclick="switchView('home')"><span class="mb-ico">🏠</span><span>ของในบ้าน</span></button>
+    <button class="mb-btn" id="mb-upload" onclick="switchView('upload')"><span class="mb-ico">📷</span><span>สแกนของ</span></button>
+    <button class="mb-btn" id="mb-place" onclick="switchView('place')"><span class="mb-ico">🧭</span><span>ควรเก็บไหน</span></button>
+    <button class="mb-btn" id="mb-room" onclick="switchView('room')"><span class="mb-ico">✨</span><span>จัดห้องรก</span></button>
+  </nav>
+
+  <!-- MODAL: DETAIL -->
+  <div class="modal-bg" id="modal-detail" onclick="if(event.target===this) closeModal('modal-detail')">
+    <div class="modal" id="detail-body"></div>
+  </div>
+
+  <!-- MODAL: ADD / EDIT -->
+  <div class="modal-bg" id="modal-add" onclick="if(event.target===this) closeModal('modal-add')">
+    <div class="modal">
+      <div class="modal-head">
+        <h3 id="add-modal-title">เพิ่มของเข้าบ้าน</h3>
+        <button class="btn btn-ghost btn-sm" onclick="closeModal('modal-add')">ปิด</button>
+      </div>
+      <form id="item-form" onsubmit="submitItem(event)">
+        <input type="hidden" id="f-id">
+        <div class="field"><label>ชื่อสิ่งของ *</label><input type="text" id="f-name" class="input" required></div>
+        <div class="field">
+          <label>เก็บไว้ห้องไหน *</label>
+          <select id="f-room" class="select"></select>
+        </div>
+        <div class="field"><label>วางไว้ตรงไหน (ตู้ / ชั้น / ลิ้นชัก) *</label><input type="text" id="f-spot" class="input" required></div>
+        <div class="field"><label>รหัสกล่อง (ถ้ามี)</label><input type="text" id="f-code" class="input" placeholder="เช่น A-01, B-02"></div>
+        <div class="field"><label>วันหมดอายุ (ไม่บังคับ — สำหรับยา/อาหาร/แบตเตอรี่)</label><input type="date" id="f-expires" class="input"></div>
+        <div class="field"><label>แนบรูปถ่าย (ไม่บังคับ)</label><input type="file" id="f-photo" accept="image/*" capture="environment" class="input"></div>
+        <div style="display:flex; justify-content:flex-end; gap:8px; margin-top:16px;">
+          <button type="button" class="btn btn-ghost" onclick="closeModal('modal-add')">ยกเลิก</button>
+          <button type="submit" class="btn btn-primary">บันทึก</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: BOX PEEK + REAL QR PNG -->
+  <div class="modal-bg" id="modal-box" onclick="if(event.target===this) closeModal('modal-box')">
+    <div class="modal">
+      <div class="modal-head">
+        <h3>📦 ดูของในกล่อง</h3>
+        <button class="btn btn-ghost btn-sm" onclick="closeModal('modal-box')">ปิด</button>
+      </div>
+      <div class="box-search-row" style="display:flex; gap:8px; margin-bottom:16px;">
+        <input type="text" id="box-search-input" class="input" placeholder="พิมพ์รหัสกล่อง เช่น A-01">
+        <button class="btn btn-primary" style="white-space:nowrap; flex-shrink:0;" onclick="renderBox(document.getElementById('box-search-input').value)">เปิดดู</button>
+      </div>
+      <div id="box-result"></div>
+    </div>
+  </div>
+
+  <!-- MODAL: 2D TOP-DOWN FLOORPLAN SKETCH PAD -->
+  <div class="modal-bg" id="modal-floorplan" onclick="if(event.target===this) closeModal('modal-floorplan')">
+    <div class="modal" style="max-width:660px;">
+      <div class="modal-head">
+        <h3>🗺️ วาดผังห้องมุมบน (2D Floorplan)</h3>
+        <button class="btn btn-ghost btn-sm" onclick="closeModal('modal-floorplan')">ปิด</button>
+      </div>
+      <div style="font-size:12px; color:var(--muted); margin-bottom:8px;">เลือกป้ายแล้วแตะวางบนผัง <b>ลากเพื่อย้าย</b>, <b>ลากจุดสีฟ้ามุมขวาล่าง</b> เพื่อยืด-หดขนาดอิสระ, หรือ <b>แตะชิ้นเดิมซ้ำ</b> เพื่อหมุน 90°</div>
+      <div class="fp-toolbar" id="fp-toolbar">
+        <button type="button" class="fp-tool-btn active" data-tool="draw" onclick="setFpTool('draw', this)">✏️ วาดเส้น</button>
+        <button type="button" class="fp-tool-btn" data-tool="select" onclick="setFpTool('select', this)">✋ ย้าย/หมุน</button>
+        <button type="button" class="fp-tool-btn" data-tool="ประตู" onclick="setFpTool('ประตู', this)">🚪 ประตู</button>
+        <button type="button" class="fp-tool-btn" data-tool="หน้าต่าง" onclick="setFpTool('หน้าต่าง', this)">🪟 หน้าต่าง</button>
+        <button type="button" class="fp-tool-btn" data-tool="โต๊ะ" onclick="setFpTool('โต๊ะ', this)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="6" width="18" height="4" rx="1"/><line x1="6" y1="10" x2="6" y2="19"/><line x1="18" y1="10" x2="18" y2="19"/></svg> โต๊ะ</button>
+        <button type="button" class="fp-tool-btn" data-tool="ตู้ / ชั้นวาง" onclick="setFpTool('ตู้ / ชั้นวาง', this)">🗄️ ตู้ / ชั้นวาง</button>
+        <button type="button" class="fp-tool-btn" data-tool="โซฟา / ม้านั่ง" onclick="setFpTool('โซฟา / ม้านั่ง', this)">🛋️ โซฟา / ม้านั่ง</button>
+        <button type="button" class="fp-tool-btn" data-tool="เตียง" onclick="setFpTool('เตียง', this)">🛏️ เตียง</button>
+        <button type="button" class="fp-tool-btn" data-tool="เก้าอี้" onclick="setFpTool('เก้าอี้', this)">🪑 เก้าอี้</button>
+        <button type="button" class="fp-tool-btn" data-tool="กองของ" onclick="setFpTool('กองของ', this)">📦 กองของ</button>
+        <button type="button" class="fp-tool-btn" id="fp-add-custom-btn" style="border-style:dashed;" onclick="addCustomFpTag()">➕ เพิ่มป้ายเอง</button>
+      </div>
+      <div class="fp-ctrl-bar">
+        <button type="button" class="fp-ctrl-btn accent" id="fp-shape-btn" onclick="cycleFpShape()">▭ รูปทรง: ผืนผ้า</button>
+        <button type="button" class="fp-ctrl-btn accent" id="fp-orient-btn" onclick="toggleFpOrientation()">↔️ แนววาง: แนวนอน</button>
+        <button type="button" class="fp-ctrl-btn" id="fp-size-btn" onclick="cycleFpSize()">📏 ขนาด: ปกติ</button>
+        <button type="button" class="fp-ctrl-btn" id="fp-rot-sel-btn" onclick="rotateSelectedFpItem()" disabled>🔄 หมุน 90°</button>
+        <button type="button" class="fp-ctrl-btn" id="fp-del-sel-btn" onclick="deleteSelectedFpItem()" disabled>✖️ ลบ</button>
+      </div>
+      <div class="fp-canvas-wrap">
+        <canvas id="fp-canvas" width="600" height="400"></canvas>
+      </div>
+      <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-top:12px; flex-wrap:wrap;">
+        <div style="display:flex; gap:6px;">
+          <button type="button" class="btn btn-ghost btn-sm" onclick="undoFpCanvas()">↩️ ย้อนกลับ</button>
+          <button type="button" class="btn btn-ghost btn-sm" onclick="clearFpCanvas()">🗑️ ล้างกระดาน</button>
+        </div>
+        <button type="button" class="btn btn-primary" onclick="saveFloorplanSketch()">✅ ใช้ผังห้องนี้</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: IN-APP GUIDED CAMERA (4 ANGLES + 20% OVERLAP) -->
+  <div class="modal-bg" id="modal-guided-cam" onclick="if(event.target===this) closeGuidedCamera()">
+    <div class="modal">
+      <div class="modal-head">
+        <h3 id="guided-cam-title">📷 ถ่ายภาพห้องพร้อมเส้น Guide</h3>
+        <button class="btn btn-ghost btn-sm" onclick="closeGuidedCamera()">ปิด</button>
+      </div>
+      <div class="cam-guide-banner" id="cam-guide-tip"></div>
+      <div class="guided-cam-stage">
+        <video id="guided-cam-video" autoplay playsinline muted></video>
+        <div class="cam-ghost-overlap" id="cam-ghost-overlap">
+          <canvas id="cam-ghost-canvas"></canvas>
+          <div class="cam-ghost-tag">ซ้อนขอบ ~20%</div>
+        </div>
+        <div class="cam-grid-overlay"></div>
+        <div class="cam-horizon-line"></div>
+      </div>
+      <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; margin-top:12px;">
+        <button type="button" class="btn btn-ghost" onclick="fallbackPickAngleFile()">🖼️ เลือกจากอัลบั้มแทน</button>
+        <button type="button" class="btn btn-primary" onclick="captureGuidedPhoto()">📸 ถ่ายภาพมุมนี้</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: QR SCANNER (PHASE 3) -->
+  <div class="modal-bg" id="modal-qr" onclick="if(event.target===this) closeQrScanner()">
+    <div class="modal">
+      <div class="modal-head">
+        <h3>📷 สแกน QR ข้างกล่อง</h3>
+        <button class="btn btn-ghost btn-sm" onclick="closeQrScanner()">ปิด</button>
+      </div>
+      <div id="qr-reader"></div>
+      <div id="qr-status" style="font-size:13px; color:var(--muted); margin-top:10px;"></div>
+      <div style="margin-top:12px; display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+        <button class="btn btn-outline btn-sm" onclick="document.getElementById('qr-file-input').click()">🖼️ สแกนจากรูปถ่าย QR</button>
+        <input type="file" id="qr-file-input" accept="image/*" capture="environment" style="display:none" onchange="scanQrFromFile(this.files[0])">
+      </div>
+    </div>
+  </div>
+
+
+  <!-- MODAL: AUTH GATE (PHASE 4A) -->
+  <div class="modal-bg" id="modal-auth">
+    <div class="modal" style="max-width:420px;">
+      <div class="modal-head">
+        <h3 id="auth-modal-title">🔐 เข้าสู่ระบบบ้านของฉัน</h3>
+      </div>
+      <p style="font-size:13px; color:var(--muted); margin:0 0 14px;">
+        ล็อกอินด้วยอีเมลเพื่อแยกข้อมูลของในบ้านอย่างปลอดภัย และแชร์ให้คนในครอบครัวดูร่วมกันได้
+      </p>
+      <div style="display:flex; gap:8px; margin-bottom:14px;">
+        <button type="button" class="btn btn-primary btn-sm" id="auth-tab-login" onclick="switchAuthMode('login')" style="flex:1;">เข้าสู่ระบบ</button>
+        <button type="button" class="btn btn-outline btn-sm" id="auth-tab-register" onclick="switchAuthMode('register')" style="flex:1;">สมัครสมาชิกใหม่</button>
+      </div>
+      <form id="auth-form" onsubmit="submitAuth(event)">
+        <div class="field">
+          <label>อีเมล</label>
+          <input class="input" id="auth-email" type="email" required placeholder="name@example.com" autocomplete="email">
+        </div>
+        <div class="field">
+          <label>รหัสผ่าน (อย่างน้อย 6 ตัวอักษร)</label>
+          <input class="input" id="auth-password" type="password" required minlength="6" placeholder="••••••••" autocomplete="current-password">
+        </div>
+        <div id="auth-register-extra" style="display:none;">
+          <div class="field">
+            <label>ชื่อบ้าน (กรณีสร้างบ้านใหม่)</label>
+            <input class="input" id="auth-house-name" placeholder="เช่น บ้านของฉัน" value="บ้านของฉัน">
+          </div>
+          <div class="field">
+            <label>รหัสเชิญเข้าบ้าน (ถ้ามี — เพื่อเข้าบ้านเดียวกับคนในครอบครัว)</label>
+            <input class="input" id="auth-invite-code" placeholder="เช่น A7K9P2 (ไม่บังคับ)" style="text-transform:uppercase;">
+          </div>
+        </div>
+        <div id="auth-error" class="warn-box" style="display:none; margin-bottom:12px;"></div>
+        <button type="submit" class="btn btn-primary" id="auth-submit-btn" style="width:100%;">เข้าสู่ระบบ</button>
+        <div id="auth-forgot-link-wrap" style="display:flex; justify-content:center; gap:10px; flex-wrap:wrap; margin-top:10px;">
+          <button type="button" class="btn btn-ghost btn-sm" onclick="toggleForgotPasswordBox(true)" style="font-size:12px; color:var(--brand);">🔑 ลืมรหัสผ่าน?</button>
+          <a href="/guide" target="_blank" rel="noopener" class="btn btn-ghost btn-sm" style="font-size:12px; color:var(--muted); text-decoration:none;">📖 คู่มือเริ่มต้นใช้งาน</a>
+        </div>
+      </form>
+      <div id="auth-forgot-box" style="display:none;">
+        <div style="font-size:13px; color:var(--muted); margin-bottom:10px;">กรอกอีเมลที่สมัครไว้ ระบบจะส่งลิงก์สำหรับตั้งรหัสผ่านใหม่ไปให้ทางอีเมล</div>
+        <form onsubmit="submitForgotPassword(event)">
+          <div class="field">
+            <label>อีเมลของคุณ</label>
+            <input class="input" id="forgot-email-input" type="email" required placeholder="name@example.com" autocomplete="email">
+          </div>
+          <div id="forgot-msg-box" style="display:none; font-size:12px; padding:10px 12px; border-radius:10px; margin-bottom:10px;"></div>
+          <button type="submit" class="btn btn-primary" id="forgot-submit-btn" style="width:100%;">📧 ส่งลิงก์ตั้งรหัสผ่านใหม่</button>
+          <button type="button" class="btn btn-ghost btn-sm" onclick="toggleForgotPasswordBox(false)" style="width:100%; margin-top:8px;">← กลับไปหน้าเข้าสู่ระบบ</button>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: FAMILY & ACCOUNT (PHASE 4A) -->
+  <div class="modal-bg" id="modal-family" onclick="if(event.target===this) closeModal('modal-family')">
+    <div class="modal" style="max-width:480px;">
+      <div class="modal-head">
+        <h3>🏠 ครอบครัว &amp; บัญชี</h3>
+        <button class="btn btn-ghost btn-sm" onclick="closeModal('modal-family')">ปิด</button>
+      </div>
+      <div style="background:#f8faf9; border:1px solid var(--line); border-radius:12px; padding:12px; margin-bottom:14px;">
+        <div style="font-size:12px; color:var(--muted);">บัญชีที่ใช้งาน</div>
+        <div id="fam-user-email" style="font-weight:700; font-size:14px; margin-top:2px;">-</div>
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-top:10px; gap:8px; flex-wrap:wrap;">
+          <div>
+            <div style="font-size:12px; color:var(--muted);">บ้านปัจจุบัน</div>
+            <div id="fam-house-name" style="font-weight:700; color:var(--brand);">-</div>
+          </div>
+          <div style="text-align:right;">
+            <div style="font-size:12px; color:var(--muted);">รหัสเชิญคนในบ้าน (Invite Code)</div>
+            <div style="display:flex; align-items:center; gap:6px; margin-top:2px;">
+              <code id="fam-invite-code" style="font-size:15px; font-weight:800; background:#e7f3ec; color:#1f5e42; padding:4px 10px; border-radius:8px; letter-spacing:1px;">------</code>
+              <button type="button" class="btn btn-outline btn-sm" onclick="copyInviteCode()">คัดลอก</button>
+              <button type="button" class="btn btn-ghost btn-sm" id="btn-regen-invite" onclick="regenerateInviteCode()" title="สุ่มรหัสใหม่" style="display:none;">🔄</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div style="margin-bottom:14px;">
+        <div style="font-size:13px; font-weight:700; margin-bottom:6px;">สมาชิกในบ้าน</div>
+        <div id="fam-members-list" style="display:flex; flex-direction:column; gap:6px;"></div>
+      </div>
+
+      <div id="fam-pin-section" style="border-top:1px solid var(--line); padding-top:12px; margin-bottom:14px; display:none;">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px; gap:8px;">
+          <div style="font-size:13px; font-weight:700;">🔒 ล็อกประวัติภาพ Before/After (PIN 4–6 หลัก)</div>
+          <span class="box-tag" id="fam-pin-status">🔓 ยังไม่ตั้ง PIN</span>
+        </div>
+        <div style="font-size:11px; color:var(--muted); margin-bottom:8px;">มีผลทั้งบน Cloud (Internet) และ PC/LAN ที่บ้านพร้อมกัน</div>
+        <div style="display:flex; gap:6px; flex-wrap:wrap;">
+          <input class="input" id="fam-history-pin-input" type="password" inputmode="numeric" maxlength="6" placeholder="ตั้ง PIN ตัวเลข 4–6 หลัก" style="flex:1; min-width:150px;">
+          <button type="button" class="btn btn-primary btn-sm" onclick="saveHouseholdHistoryPin()">บันทึก PIN</button>
+          <button type="button" class="btn btn-ghost btn-sm" id="btn-disable-history-pin" onclick="disableHouseholdHistoryPin()" style="display:none;">ปิดล็อก</button>
+        </div>
+      </div>
+
+      <div style="border-top:1px solid var(--line); padding-top:12px; margin-bottom:14px;">
+        <div style="font-size:13px; font-weight:700; margin-bottom:6px;">ย้ายไปเข้าบ้านอื่นด้วยรหัสเชิญ</div>
+        <div style="display:flex; gap:8px;">
+          <input class="input" id="fam-join-code" placeholder="กรอกรหัสเชิญ 6 หลัก" style="text-transform:uppercase;">
+          <button type="button" class="btn btn-outline btn-sm" onclick="joinAnotherHousehold()" style="white-space:nowrap;">เข้าร่วมบ้าน</button>
+        </div>
+      </div>
+
+      <div style="border-top:1px solid var(--line); padding-top:12px; margin-bottom:14px;">
+        <div style="font-size:13px; font-weight:700; margin-bottom:6px;">🔑 เปลี่ยนรหัสผ่านบัญชีนี้</div>
+        <div style="display:flex; flex-direction:column; gap:6px;">
+          <input class="input" id="fam-new-pw" type="password" minlength="6" placeholder="รหัสผ่านใหม่ (อย่างน้อย 6 ตัวอักษร)" autocomplete="new-password">
+          <div style="display:flex; gap:6px;">
+            <input class="input" id="fam-new-pw2" type="password" minlength="6" placeholder="ยืนยันรหัสผ่านใหม่" autocomplete="new-password" style="flex:1;">
+            <button type="button" class="btn btn-outline btn-sm" onclick="changeMyPassword()" style="white-space:nowrap;">บันทึกรหัสผ่าน</button>
+          </div>
+        </div>
+      </div>
+
+      <div style="display:flex; justify-content:flex-end;">
+        <button type="button" class="btn btn-danger btn-sm" onclick="logoutAuth()">ออกจากระบบ</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: UNLOCK ROOM HISTORY PIN -->
+  <div class="modal-bg" id="modal-history-pin" onclick="if(event.target===this) closeModal('modal-history-pin')">
+    <div class="modal" style="max-width:360px;">
+      <div class="modal-head">
+        <h3>🔒 ใส่รหัส PIN เพื่อดูประวัติภาพ</h3>
+        <button class="btn btn-ghost btn-sm" onclick="closeModal('modal-history-pin')">ปิด</button>
+      </div>
+      <div style="font-size:13px; color:var(--muted); margin-bottom:10px;">ประวัติภาพ Before/After ถูกล็อกไว้ กรุณากรอก PIN 4–6 หลักของบ้านนี้</div>
+      <form onsubmit="submitHistoryPinUnlock(event)">
+        <input class="input" id="unlock-history-pin-input" type="password" inputmode="numeric" maxlength="6" placeholder="กรอก PIN 4–6 หลัก" style="text-align:center; font-size:18px; letter-spacing:4px; margin-bottom:10px;" required>
+        <div id="unlock-history-pin-err" class="warn-box" style="display:none; margin-bottom:10px;"></div>
+        <button type="submit" class="btn btn-primary" style="width:100%;">🔓 ปลดล็อกและเปิดดู</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: SET NEW PASSWORD AFTER EMAIL RECOVERY LINK -->
+  <div class="modal-bg" id="modal-reset-password">
+    <div class="modal" style="max-width:380px;">
+      <div class="modal-head">
+        <h3>🔑 ตั้งรหัสผ่านใหม่</h3>
+      </div>
+      <div style="font-size:13px; color:var(--muted); margin-bottom:12px;">กรุณากำหนดรหัสผ่านใหม่สำหรับบัญชีของคุณ (อย่างน้อย 6 ตัวอักษร)</div>
+      <form onsubmit="submitRecoveryNewPassword(event)">
+        <div class="field">
+          <label>รหัสผ่านใหม่</label>
+          <input class="input" id="recovery-pw1" type="password" required minlength="6" placeholder="••••••••" autocomplete="new-password">
+        </div>
+        <div class="field">
+          <label>ยืนยันรหัสผ่านใหม่</label>
+          <input class="input" id="recovery-pw2" type="password" required minlength="6" placeholder="••••••••" autocomplete="new-password">
+        </div>
+        <div id="recovery-pw-err" class="warn-box" style="display:none; margin-bottom:10px;"></div>
+        <button type="submit" class="btn btn-primary" id="recovery-pw-btn" style="width:100%;">บันทึกรหัสผ่านใหม่และเข้าใช้งาน</button>
+      </form>
+    </div>
+  </div>
+
+  <div class="snackbar" id="snackbar">
+    <span id="snack-text">ลบรายการแล้ว</span>
+    <button onclick="undoDelete()">กู้คืน</button>
+  </div>
+
+  <script>
+    const ROOM_ICONS = {
+      'ห้องนอน': '🛏️', 'ห้องทำงาน': '💻', 'ห้องนั่งเล่น': '🛋️',
+      'ห้องครัว': '🍳', 'ห้องเก็บของ': '📦', 'ห้องน้ำ': '🚿', 'ห้องแต่งตัว': '👗'
+    };
+    let ROOMS = [
+      { id: '', label: 'ทั้งหมด' },
+      { id: 'ห้องนอน', label: '🛏️ ห้องนอน' },
+      { id: 'ห้องทำงาน', label: '💻 ห้องทำงาน' },
+      { id: 'ห้องนั่งเล่น', label: '🛋️ ห้องนั่งเล่น' },
+      { id: 'ห้องครัว', label: '🍳 ห้องครัว' },
+      { id: 'ห้องเก็บของ', label: '📦 ห้องเก็บของ' }
+    ];
+
+    let activeRoom = '';
+    let items = [];
+    let allItemsCache = [];
+    let queue = [];
+    let roomItems = [];
+    let lastDeletedId = null;
+    let snackTimer = null;
+    let qrBaseUrl = '';
+    let isSemanticMode = false;
+    let lastPlacementAdvice = null;
+
+    let authMode = 'login';
+    let currentUser = null;
+    let currentHousehold = null;
+    let refreshPromise = null;
+
+    function getAccessToken() { return localStorage.getItem('smarthome_access_token') || ''; }
+    function getRefreshToken() { return localStorage.getItem('smarthome_refresh_token') || ''; }
+    function setAuthTokens(access, refresh) {
+      if (access) localStorage.setItem('smarthome_access_token', access);
+      if (refresh) localStorage.setItem('smarthome_refresh_token', refresh);
+    }
+    function clearAuthTokens() {
+      localStorage.removeItem('smarthome_access_token');
+      localStorage.removeItem('smarthome_refresh_token');
+      currentUser = null;
+      currentHousehold = null;
+      updateHeaderAuthBtn();
+    }
+    function updateHeaderAuthBtn() {
+      const btn = document.getElementById('btn-family-modal');
+      if (!btn) return;
+      if (currentHousehold && currentHousehold.household_name) {
+        btn.textContent = `🏠 ${currentHousehold.household_name}`;
+      } else {
+        btn.textContent = '👤 เข้าสู่ระบบ';
+      }
+    }
+
+    async function tryRefreshSession() {
+      if (refreshPromise) return refreshPromise;
+      const rt = getRefreshToken();
+      if (!rt) return false;
+      refreshPromise = (async () => {
+        try {
+          const res = await fetch('/api/auth/refresh', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ refresh_token: rt })
+          });
+          if (!res.ok) return false;
+          const data = await res.json();
+          setAuthTokens(data.access_token, data.refresh_token);
+          currentUser = data.user;
+          currentHousehold = data.household;
+          updateHeaderAuthBtn();
+          return true;
+        } catch {
+          return false;
+        } finally {
+          refreshPromise = null;
+        }
+      })();
+      return refreshPromise;
+    }
+
+    let _activeFetchCount = 0;
+    let _lastClickedBtn = null;
+    let _lastClickedBtnAt = 0;
+    document.addEventListener('click', (ev) => {
+      const target = ev.target && ev.target.closest ? ev.target.closest('button.btn, button.action-chip, button.pill') : null;
+      if (target && !target.disabled) {
+        _lastClickedBtn = target;
+        _lastClickedBtnAt = Date.now();
+      }
+    }, true);
+    function setBtnWorking(btn, isWorking) {
+      if (!btn) return;
+      btn.classList.toggle('is-loading', !!isWorking);
+    }
+    function _bumpGlobalLoader(delta) {
+      _activeFetchCount = Math.max(0, _activeFetchCount + delta);
+      const bar = document.getElementById('global-loading-bar');
+      if (bar) bar.classList.toggle('active', _activeFetchCount > 0);
+    }
+
+    async function authFetch(url, options = {}, _retried = false) {
+      const boundBtn = (!_retried && _lastClickedBtn && (Date.now() - _lastClickedBtnAt) < 1500 && document.body.contains(_lastClickedBtn) && !_lastClickedBtn.classList.contains('is-loading'))
+        ? _lastClickedBtn
+        : null;
+      if (boundBtn) {
+        _lastClickedBtn = null;
+        setBtnWorking(boundBtn, true);
+      }
+      if (!_retried) _bumpGlobalLoader(1);
+      try {
+        const token = getAccessToken();
+        const headers = new Headers(options.headers || {});
+        if (token) headers.set('Authorization', `Bearer ${token}`);
+        const res = await fetch(url, { ...options, headers });
+        if (res.status === 401 && !_retried) {
+          const refreshed = await tryRefreshSession();
+          if (refreshed) {
+            return await authFetch(url, options, true);
+          }
+          clearAuthTokens();
+          openAuthModal('login');
+        }
+        return res;
+      } finally {
+        if (boundBtn) setBtnWorking(boundBtn, false);
+        if (!_retried) _bumpGlobalLoader(-1);
+      }
+    }
+
+    function openAuthModal(mode = 'login') {
+      switchAuthMode(mode);
+      document.getElementById('auth-error').style.display = 'none';
+      document.getElementById('modal-auth').classList.add('open');
+    }
+
+    function switchAuthMode(mode) {
+      authMode = mode;
+      const isReg = mode === 'register';
+      toggleForgotPasswordBox(false);
+      document.getElementById('auth-modal-title').textContent = isReg ? '✨ สมัครสมาชิกบ้านของฉัน' : '🔐 เข้าสู่ระบบบ้านของฉัน';
+      document.getElementById('auth-tab-login').className = isReg ? 'btn btn-outline btn-sm' : 'btn btn-primary btn-sm';
+      document.getElementById('auth-tab-register').className = isReg ? 'btn btn-primary btn-sm' : 'btn btn-outline btn-sm';
+      document.getElementById('auth-register-extra').style.display = isReg ? 'block' : 'none';
+      document.getElementById('auth-submit-btn').textContent = isReg ? 'สมัครสมาชิกและเข้าใช้งาน' : 'เข้าสู่ระบบ';
+      const fw = document.getElementById('auth-forgot-link-wrap');
+      if (fw) fw.style.display = isReg ? 'none' : 'block';
+      document.getElementById('auth-error').style.display = 'none';
+    }
+
+    function toggleForgotPasswordBox(show) {
+      const form = document.getElementById('auth-form');
+      const box = document.getElementById('auth-forgot-box');
+      const msg = document.getElementById('forgot-msg-box');
+      if (form) form.style.display = show ? 'none' : 'block';
+      if (box) box.style.display = show ? 'block' : 'none';
+      if (msg) msg.style.display = 'none';
+      if (show) {
+        const curEmail = (document.getElementById('auth-email')?.value || '').trim();
+        const fInp = document.getElementById('forgot-email-input');
+        if (fInp && curEmail) fInp.value = curEmail;
+        setTimeout(() => { if (fInp) fInp.focus(); }, 60);
+      }
+    }
+
+    async function submitForgotPassword(ev) {
+      ev.preventDefault();
+      const inp = document.getElementById('forgot-email-input');
+      const msg = document.getElementById('forgot-msg-box');
+      const btn = document.getElementById('forgot-submit-btn');
+      const email = (inp ? inp.value : '').trim();
+      if (!email) return;
+      btn.disabled = true;
+      btn.textContent = 'กำลังส่งอีเมล...';
+      msg.style.display = 'none';
+      try {
+        const res = await fetch('/api/auth/forgot-password', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ email }),
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.detail || 'ไม่สามารถส่งลิงก์รีเซ็ตรหัสผ่านได้');
+        msg.style.background = '#ecfdf5';
+        msg.style.color = '#065f46';
+        msg.style.border = '1px solid #a7f3d0';
+        msg.textContent = data.message || 'ส่งลิงก์ตั้งรหัสผ่านใหม่ไปที่อีเมลแล้วครับ';
+        msg.style.display = 'block';
+      } catch (err) {
+        msg.style.background = '#fef3c7';
+        msg.style.color = '#92400e';
+        msg.style.border = '1px solid #fde68a';
+        msg.textContent = err.message;
+        msg.style.display = 'block';
+      } finally {
+        btn.disabled = false;
+        btn.textContent = '📧 ส่งลิงก์ตั้งรหัสผ่านใหม่';
+      }
+    }
+
+    async function changeMyPassword() {
+      const p1 = (document.getElementById('fam-new-pw')?.value || '');
+      const p2 = (document.getElementById('fam-new-pw2')?.value || '');
+      if (p1.length < 6) return alert('รหัสผ่านใหม่ต้องมีอย่างน้อย 6 ตัวอักษรครับ');
+      if (p1 !== p2) return alert('รหัสผ่านใหม่ทั้งสองช่องไม่ตรงกันครับ');
+      const res = await authFetch('/api/auth/change-password', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ new_password: p1 }),
+      });
+      const data = await res.json();
+      if (!res.ok) return alert(data.detail || 'เปลี่ยนรหัสผ่านไม่สำเร็จ');
+      document.getElementById('fam-new-pw').value = '';
+      document.getElementById('fam-new-pw2').value = '';
+      showSnack('เปลี่ยนรหัสผ่านเรียบร้อยแล้ว');
+    }
+
+    async function submitRecoveryNewPassword(ev) {
+      ev.preventDefault();
+      const p1 = (document.getElementById('recovery-pw1')?.value || '');
+      const p2 = (document.getElementById('recovery-pw2')?.value || '');
+      const errEl = document.getElementById('recovery-pw-err');
+      const btn = document.getElementById('recovery-pw-btn');
+      errEl.style.display = 'none';
+      if (p1.length < 6) {
+        errEl.textContent = 'รหัสผ่านใหม่ต้องมีอย่างน้อย 6 ตัวอักษร';
+        errEl.style.display = 'block';
+        return;
+      }
+      if (p1 !== p2) {
+        errEl.textContent = 'รหัสผ่านทั้งสองช่องไม่ตรงกัน';
+        errEl.style.display = 'block';
+        return;
+      }
+      btn.disabled = true;
+      btn.textContent = 'กำลังบันทึก...';
+      try {
+        const res = await authFetch('/api/auth/change-password', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ new_password: p1 }),
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.detail || 'ตั้งรหัสผ่านใหม่ไม่สำเร็จ');
+        closeModal('modal-reset-password');
+        showSnack('ตั้งรหัสผ่านใหม่เรียบร้อยแล้ว');
+        const meRes = await authFetch('/api/auth/me');
+        if (meRes.ok) {
+          const me = await meRes.json();
+          currentUser = me.user;
+          currentHousehold = me.household;
+          updateHeaderAuthBtn();
+          await loadPostAuthData();
+        }
+      } catch (err) {
+        errEl.textContent = err.message;
+        errEl.style.display = 'block';
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'บันทึกรหัสผ่านใหม่และเข้าใช้งาน';
+      }
+    }
+
+    async function submitAuth(e) {
+      e.preventDefault();
+      const email = document.getElementById('auth-email').value.trim();
+      const password = document.getElementById('auth-password').value;
+      const errBox = document.getElementById('auth-error');
+      const btn = document.getElementById('auth-submit-btn');
+      errBox.style.display = 'none';
+      btn.disabled = true;
+      btn.textContent = 'กำลังดำเนินการ...';
+
+      try {
+        const endpoint = authMode === 'register' ? '/api/auth/register' : '/api/auth/login';
+        const body = authMode === 'register'
+          ? {
+              email,
+              password,
+              household_name: document.getElementById('auth-house-name').value.trim() || 'บ้านของฉัน',
+              invite_code: document.getElementById('auth-invite-code').value.trim().toUpperCase(),
+            }
+          : { email, password };
+
+        const res = await fetch(endpoint, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(body),
+        });
+        const rawText = await res.text();
+        let data = {};
+        try { data = rawText ? JSON.parse(rawText) : {}; } catch { data = { detail: rawText || 'เกิดข้อผิดพลาดจากเซิร์ฟเวอร์' }; }
+        if (!res.ok) {
+          throw new Error(data.detail || 'เข้าสู่ระบบไม่สำเร็จ');
+        }
+        if (data.needs_email_confirmation) {
+          errBox.style.background = '#e7f3ec';
+          errBox.style.color = '#1f5e42';
+          errBox.textContent = data.message;
+          errBox.style.display = 'block';
+          switchAuthMode('login');
+          return;
+        }
+        setAuthTokens(data.access_token, data.refresh_token);
+        currentUser = data.user;
+        currentHousehold = data.household;
+        updateHeaderAuthBtn();
+        closeModal('modal-auth');
+        await loadPostAuthData();
+      } catch (err) {
+        errBox.style.background = '';
+        errBox.style.color = '';
+        errBox.textContent = err.message;
+        errBox.style.display = 'block';
+      } finally {
+        btn.disabled = false;
+        btn.textContent = authMode === 'register' ? 'สมัครสมาชิกและเข้าใช้งาน' : 'เข้าสู่ระบบ';
+      }
+    }
+
+    async function openFamilyOrAuthModal() {
+      if (!getAccessToken()) {
+        openAuthModal('login');
+        return;
+      }
+      await refreshFamilyModal();
+      document.getElementById('modal-family').classList.add('open');
+    }
+
+    async function refreshFamilyModal() {
+      const res = await authFetch('/api/auth/me');
+      if (!res.ok) return;
+      const data = await res.json();
+      currentUser = data.user;
+      currentHousehold = data.household;
+      updateHeaderAuthBtn();
+      document.getElementById('fam-user-email').textContent = data.user.email || '-';
+      document.getElementById('fam-house-name').textContent = data.household.household_name || 'บ้านของฉัน';
+      document.getElementById('fam-invite-code').textContent = data.household.invite_code || '-';
+      const isOwner = data.household.role === 'owner';
+      document.getElementById('btn-regen-invite').style.display = isOwner ? 'inline-flex' : 'none';
+      const pinSec = document.getElementById('fam-pin-section');
+      if (pinSec) {
+        pinSec.style.display = isOwner ? 'block' : 'none';
+        const pinOn = !!data.household.history_pin_enabled;
+        const stEl = document.getElementById('fam-pin-status');
+        if (stEl) {
+          stEl.textContent = pinOn ? '🔒 เปิดล็อก PIN อยู่' : '🔓 ยังไม่ตั้ง PIN';
+          stEl.style.background = pinOn ? '#fef3c7' : '';
+          stEl.style.color = pinOn ? '#92400e' : '';
+        }
+        const disBtn = document.getElementById('btn-disable-history-pin');
+        if (disBtn) disBtn.style.display = pinOn ? 'inline-flex' : 'none';
+      }
+      const mems = data.members || [];
+      document.getElementById('fam-members-list').innerHTML = mems.map(m => `
+        <div style="display:flex; justify-content:space-between; align-items:center; padding:8px 10px; border:1px solid var(--line); border-radius:10px; font-size:13px;">
+          <span>${m.email || m.user_id}</span>
+          <span class="box-tag">${m.role === 'owner' ? 'เจ้าของบ้าน' : 'สมาชิก'}</span>
+        </div>
+      `).join('') || '<div style="font-size:13px; color:var(--muted);">ยังไม่มีข้อมูลสมาชิก</div>';
+    }
+
+    async function copyInviteCode() {
+      const code = document.getElementById('fam-invite-code').textContent;
+      if (!code || code === '------') return;
+      await navigator.clipboard.writeText(code);
+      showSnack(`คัดลอกรหัสเชิญ ${code} แล้ว`);
+    }
+
+    async function regenerateInviteCode() {
+      const res = await authFetch('/api/household/regenerate-invite', { method: 'POST' });
+      const data = await res.json();
+      if (!res.ok) return alert(data.detail || 'ไม่สามารถเปลี่ยนรหัสได้');
+      document.getElementById('fam-invite-code').textContent = data.invite_code;
+      if (currentHousehold) currentHousehold.invite_code = data.invite_code;
+      showSnack(`สร้างรหัสเชิญใหม่: ${data.invite_code}`);
+    }
+
+    async function saveHouseholdHistoryPin() {
+      const inp = document.getElementById('fam-history-pin-input');
+      const pin = (inp ? inp.value : '').trim();
+      if (!/^\d{4,6}$/.test(pin)) {
+        return alert('กรุณากรอกรหัส PIN เป็นตัวเลข 4–6 หลักครับ');
+      }
+      const res = await authFetch('/api/household/history-pin', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ pin }),
+      });
+      const data = await res.json();
+      if (!res.ok) return alert(data.detail || 'ไม่สามารถตั้ง PIN ได้');
+      if (inp) inp.value = '';
+      historyUnlockedPin = '';
+      historyExpanded = false;
+      await refreshFamilyModal();
+      await loadRoomHistory();
+      showSnack('ตั้งรหัส PIN ล็อกประวัติเรียบร้อยแล้ว');
+    }
+
+    async function disableHouseholdHistoryPin() {
+      if (!confirm('ต้องการปิดการล็อก PIN ประวัติภาพ Before/After ใช่ไหม?')) return;
+      const res = await authFetch('/api/household/history-pin', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ pin: '' }),
+      });
+      const data = await res.json();
+      if (!res.ok) return alert(data.detail || 'ไม่สามารถปิดล็อก PIN ได้');
+      historyUnlockedPin = '';
+      await refreshFamilyModal();
+      await loadRoomHistory();
+      showSnack('ปิดการล็อก PIN ประวัติแล้ว');
+    }
+
+    async function joinAnotherHousehold() {
+      const code = document.getElementById('fam-join-code').value.trim().toUpperCase();
+      if (!code) return alert('กรุณากรอกรหัสเชิญเข้าบ้าน');
+      const res = await authFetch('/api/household/join', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ invite_code: code }),
+      });
+      const data = await res.json();
+      if (!res.ok) return alert(data.detail || 'ไม่สามารถเข้าร่วมบ้านได้');
+      document.getElementById('fam-join-code').value = '';
+      await refreshFamilyModal();
+      await loadPostAuthData();
+      showSnack(`เข้าร่วม "${data.household.household_name}" สำเร็จ`);
+    }
+
+    function logoutAuth() {
+      historyUnlockedPin = '';
+      historyExpanded = false;
+      clearAuthTokens();
+      closeModal('modal-family');
+      items = [];
+      allItemsCache = [];
+      renderItems();
+      openAuthModal('login');
+    }
+
+
+    // Auto-resize & compress mobile photos (< 2MB JPEG) before upload
+    async function compressImageForUpload(file, maxDim = 1280) {
+      if (!file || (file.type && !file.type.startsWith('image/'))) return file;
+      if (file.size <= 400 * 1024 && (file.type === 'image/jpeg' || file.type === 'image/webp')) {
+        return file;
+      }
+      return new Promise((resolve) => {
+        const img = new Image();
+        const objUrl = URL.createObjectURL(file);
+        img.onload = () => {
+          URL.revokeObjectURL(objUrl);
+          let w = img.naturalWidth || img.width;
+          let h = img.naturalHeight || img.height;
+          if (w > maxDim || h > maxDim) {
+            const ratio = Math.min(maxDim / w, maxDim / h);
+            w = Math.round(w * ratio);
+            h = Math.round(h * ratio);
+          }
+          const canvas = document.createElement('canvas');
+          canvas.width = w;
+          canvas.height = h;
+          const ctx = canvas.getContext('2d');
+          ctx.fillStyle = '#ffffff';
+          ctx.fillRect(0, 0, w, h);
+          ctx.drawImage(img, 0, 0, w, h);
+
+          const tryEncode = (quality) => {
+            canvas.toBlob((blob) => {
+              if (!blob) return resolve(file);
+              if (blob.size > 1.7 * 1024 * 1024 && quality > 0.5) {
+                return tryEncode(quality - 0.15);
+              }
+              const baseName = (file.name || 'photo').replace(/\.[^.]+$/, '');
+              resolve(new File([blob], `${baseName}.jpg`, { type: 'image/jpeg' }));
+            }, 'image/jpeg', quality);
+          };
+          tryEncode(0.82);
+        };
+        img.onerror = () => {
+          URL.revokeObjectURL(objUrl);
+          resolve(file);
+        };
+        img.src = objUrl;
+      });
+    }
+
+    function syncRoomSelects() {
+      const roomNames = ROOMS.filter(r => r.id).map(r => r.id);
+      ['f-room', 'place-save-room'].forEach(selId => {
+        const sel = document.getElementById(selId);
+        if (!sel) return;
+        const prev = sel.value;
+        sel.innerHTML = roomNames.map(n => `<option value="${n}">${n}</option>`).join('');
+        if (prev && roomNames.includes(prev)) sel.value = prev;
+      });
+    }
+
+    async function loadRooms() {
+      try {
+        const res = await authFetch('/api/rooms');
+        if (!res.ok) return;
+        const data = await res.json();
+        const names = data.rooms || [];
+        ROOMS = [{ id: '', label: 'ทั้งหมด' }].concat(
+          names.map(n => ({ id: n, label: `${ROOM_ICONS[n] || '🏠'} ${n}` }))
+        );
+        syncRoomSelects();
+        renderPills();
+      } catch {}
+    }
+
+    async function promptAddRoom() {
+      const name = prompt('พิมพ์ชื่อห้องใหม่ที่ต้องการเพิ่ม (เช่น ห้องแต่งตัว, ระเบียง, ห้องน้ำ):');
+      if (!name || !name.trim()) return;
+      const fd = new FormData();
+      fd.append('name', name.trim());
+      const res = await authFetch('/api/rooms', { method: 'POST', body: fd });
+      if (!res.ok) return alert('เพิ่มห้องไม่สำเร็จ');
+      await loadRooms();
+    }
+
+    function switchView(v) {
+      ['home', 'upload', 'place', 'room'].forEach(k => {
+        const navBtn = document.getElementById('nav-' + k);
+        const mbBtn = document.getElementById('mb-' + k);
+        const viewEl = document.getElementById('view-' + k);
+        if (navBtn) navBtn.classList.toggle('active', k === v);
+        if (mbBtn) mbBtn.classList.toggle('active', k === v);
+        if (viewEl) viewEl.style.display = k === v ? 'block' : 'none';
+      });
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+
+    let lifecycleFilter = '';
+    let lifecycleAlerts = null;
+    let aiQuota = null;
+
+    async function loadAiQuota() {
+      try {
+        const res = await authFetch('/api/ai/quota');
+        if (!res.ok) return;
+        aiQuota = await res.json();
+        updateQuotaBadge();
+      } catch {}
+    }
+
+    function updateQuotaBadge() {
+      const el = document.getElementById('sys-status');
+      if (!el) return;
+      const base = el.dataset.baseStatus || el.textContent || '';
+      if (!el.dataset.baseStatus && base) el.dataset.baseStatus = base;
+      if (aiQuota) {
+        el.textContent = `${el.dataset.baseStatus || ''} • 🤖 AI วันนี้ ${aiQuota.vision_used}/${aiQuota.vision_limit} • 🎨 ภาพ ${aiQuota.makeover_used}/${aiQuota.makeover_limit}`;
+      }
+    }
+
+    async function loadLifecycleAlerts() {
+      try {
+        const res = await authFetch('/api/items/alerts');
+        if (!res.ok) return;
+        lifecycleAlerts = await res.json();
+        const c = lifecycleAlerts.counts || {};
+        const banner = document.getElementById('lifecycle-alert-banner');
+        const txt = document.getElementById('lifecycle-alert-text');
+        if (!c.total) {
+          banner.style.display = 'none';
+          return;
+        }
+        const parts = [];
+        if (c.expired) parts.push(`หมดอายุแล้ว ${c.expired} ชิ้น`);
+        if (c.expiring_soon) parts.push(`ใกล้หมดอายุ (≤30 วัน) ${c.expiring_soon} ชิ้น`);
+        if (c.dead_stock) parts.push(`ไม่ได้หยิบใช้นาน (≥180 วัน) ${c.dead_stock} ชิ้น`);
+        txt.textContent = parts.join(' • ');
+        banner.style.display = 'flex';
+      } catch {}
+    }
+
+    function setLifecycleFilter(mode) {
+      lifecycleFilter = mode;
+      document.getElementById('btn-filter-clear').style.display = mode ? 'inline-flex' : 'none';
+      document.getElementById('btn-filter-expiry').style.borderColor = mode === 'expiry' ? 'var(--brand)' : '';
+      document.getElementById('btn-filter-dead').style.borderColor = mode === 'dead' ? 'var(--brand)' : '';
+      renderItems();
+    }
+
+    function lifecycleBadgeHtml(it) {
+      const badges = [];
+      if (it.days_until_expiry !== null && it.days_until_expiry !== undefined) {
+        if (it.days_until_expiry < 0) {
+          badges.push(`<span class="box-tag" style="background:#fde8e8; color:#b42318;">หมดอายุแล้ว ${Math.abs(it.days_until_expiry)} วัน</span>`);
+        } else if (it.days_until_expiry <= 30) {
+          badges.push(`<span class="box-tag" style="background:#fef3c7; color:#92400e;">อีก ${it.days_until_expiry} วันหมดอายุ</span>`);
+        }
+      }
+      if (it.days_unused >= 180) {
+        badges.push(`<span class="box-tag" style="background:#eef2f6; color:#475569;">ไม่ได้ใช้ ${it.days_unused} วัน</span>`);
+      }
+      return badges.length ? `<div style="display:flex; gap:4px; flex-wrap:wrap; margin-top:4px;">${badges.join('')}</div>` : '';
+    }
+
+    async function touchItemUsed(id) {
+      const res = await authFetch(`/api/items/${id}/touch`, { method: 'POST' });
+      if (!res.ok) return alert('อัปเดตไม่สำเร็จ');
+      closeModal('modal-detail');
+      await Promise.all([loadItems(), loadLifecycleAlerts()]);
+      showSnack('บันทึกว่าหยิบใช้งานล่าสุดวันนี้แล้ว ✅');
+    }
+
+    async function loadStatus() {
+      const res = await fetch('/api/status');
+      const data = await res.json();
+      qrBaseUrl = data.qr_base_url || window.location.origin;
+      document.getElementById('sys-status').textContent =
+        `v${data.version} • DB: ${data.db_mode === 'supabase' ? 'Supabase' : 'Local'} • AI: ${data.ai_mode}`;
+    }
+
+    async function loadItems() {
+      isSemanticMode = false;
+      document.getElementById('semantic-banner').style.display = 'none';
+      const q = document.getElementById('search-input').value.trim();
+      const params = new URLSearchParams();
+      if (q) params.set('q', q);
+      if (activeRoom) params.set('room', activeRoom);
+      const res = await authFetch('/api/items?' + params.toString());
+      const data = await res.json();
+      items = data.items || [];
+      if (!q && !activeRoom) allItemsCache = items;
+      renderPills();
+      renderItems();
+    }
+
+    // Phase 3: Semantic Search ("ค้นหาด้วยภาษาคน")
+    async function runSemanticSearch() {
+      const q = document.getElementById('search-input').value.trim();
+      if (!q) {
+        alert('พิมพ์คำที่อยากค้นหาก่อนครับ เช่น "หัวแปลงปลั๊กไปญี่ปุ่น" หรือ "ของทำกับข้าว"');
+        document.getElementById('search-input').focus();
+        return;
+      }
+      const btn = document.getElementById('btn-semantic-search');
+      btn.disabled = true;
+      btn.textContent = '⏳ AI กำลังค้นหาตามความหมาย...';
+      const params = new URLSearchParams({ q });
+      if (activeRoom) params.set('room', activeRoom);
+      try {
+        const res = await authFetch('/api/items/semantic-search?' + params.toString());
+        if (!res.ok) {
+          const err = await res.json();
+          alert(err.detail || 'ค้นหาอัจฉริยะไม่สำเร็จ');
+          return;
+        }
+        const data = await res.json();
+        isSemanticMode = true;
+        items = data.items || [];
+        const banner = document.getElementById('semantic-banner');
+        document.getElementById('semantic-banner-text').textContent =
+          `✨ ค้นหาตามความหมาย: "${data.query}" (${items.length} รายการที่เกี่ยวข้อง • ${data.model_used})`;
+        banner.style.display = 'flex';
+        renderItems();
+      } finally {
+        btn.disabled = false;
+        btn.textContent = '✨ ค้นหา AI';
+      }
+    }
+
+    function clearSemanticSearch() {
+      isSemanticMode = false;
+      document.getElementById('semantic-banner').style.display = 'none';
+      loadItems();
+    }
+
+    function renderPills() {
+      document.getElementById('room-pills').innerHTML = ROOMS.map(r =>
+        `<button class="pill ${activeRoom === r.id ? 'active' : ''}" onclick="selectRoom('${r.id}')">${r.label}</button>`
+      ).join('') + `<button class="pill pill-add" onclick="promptAddRoom()">＋ เพิ่มห้อง</button>`;
+    }
+
+    function selectRoom(r) { activeRoom = r; loadItems(); }
+
+    function thumbHtml(it) {
+      if (it.image_url) return `<img class="thumb" src="${it.image_url}" alt="${it.name}">`;
+      return `<div class="thumb">📦</div>`;
+    }
+
+    function renderItems() {
+      const q = document.getElementById('search-input').value.trim();
+      let list = items;
+      if (lifecycleFilter === 'expiry') {
+        list = items.filter(it => it.days_until_expiry !== null && it.days_until_expiry !== undefined && it.days_until_expiry <= 30);
+      } else if (lifecycleFilter === 'dead') {
+        list = items.filter(it => (it.days_unused || 0) >= 180);
+      }
+      document.getElementById('result-summary').textContent = `พบ ${list.length} รายการ`;
+      const grid = document.getElementById('items-grid');
+      if (!list.length) {
+        const aiOffer = (q.length >= 2 && !isSemanticMode && !lifecycleFilter)
+          ? `<div style="margin-top:12px;"><button class="btn btn-primary btn-sm" onclick="runSemanticSearch()">✨ ไม่พบคำตรงตัว — ให้ AI ช่วยค้นหาตามความหมาย</button></div>`
+          : '';
+        grid.innerHTML = `<div class="panel" style="grid-column:1/-1; text-align:center; color:var(--muted);">ยังไม่มีรายการที่ค้นหา กด "+ เพิ่มของ" หรืออัปโหลดรูปให้ AI ช่วยได้เลยครับ${aiOffer}</div>`;
+        return;
+      }
+      grid.innerHTML = list.map(it => `
+        <article class="item-card" onclick="openDetail('${it.id}')">
+          ${thumbHtml(it)}
+          <div class="item-main">
+            <h3 class="item-name">${it.name}</h3>
+            <div class="item-loc">
+              <span>${it.room} › ${it.spot}</span>
+              ${it.code ? `<span class="box-tag">${it.code}</span>` : ''}
+            </div>
+            ${lifecycleBadgeHtml(it)}
+            ${it.match_reason ? `<div class="match-reason">✨ ${it.match_reason}</div>` : ''}
+          </div>
+        </article>
+      `).join('');
+    }
+
+    function openDetail(id) {
+      const it = items.find(i => i.id === id);
+      if (!it) return;
+      document.getElementById('detail-body').innerHTML = `
+        <div class="modal-head"><h3>รายละเอียดสิ่งของ</h3><button class="btn btn-ghost btn-sm" onclick="closeModal('modal-detail')">ปิด</button></div>
+        <div style="display:flex; align-items:center; gap:14px; margin-bottom:16px;">
+          ${thumbHtml(it)}
+          <div>
+            <div style="font-size:17px; font-weight:700;">${it.name}</div>
+            <div style="font-size:14px; color:var(--muted);">📍 ${it.room} › ${it.spot}</div>
+            ${it.code ? `<button class="box-tag" style="border:none; cursor:pointer; margin-top:6px;" onclick="closeModal('modal-detail'); openBoxModal('${it.code}')">📦 เปิดดูกล่อง ${it.code}</button>` : ''}
+          </div>
+        </div>
+        <div style="font-size:13px; color:var(--muted); margin-bottom:10px; display:flex; gap:12px; flex-wrap:wrap;">
+          ${it.expires_at ? `<span>⏰ หมดอายุ: <strong>${it.expires_at}</strong></span>` : ''}
+          <span>🕒 หยิบใช้ล่าสุด: ${it.days_unused ? `${it.days_unused} วันที่แล้ว` : 'วันนี้'}</span>
+        </div>
+        <div class="tip-box">💡 <strong>วิธีเก็บประหยัดพื้นที่:</strong> ${it.tip || 'วางแนวตั้งหรือใส่กล่องมีป้ายชื่อ'}</div>
+        <div style="display:flex; justify-content:space-between; gap:8px; flex-wrap:wrap;">
+          <button class="btn btn-danger" onclick="deleteItem('${it.id}')">ลบรายการนี้</button>
+          <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            <button class="btn btn-outline" onclick="touchItemUsed('${it.id}')">✅ เพิ่งหยิบใช้</button>
+            <button class="btn btn-primary" onclick="closeModal('modal-detail'); openAddModal('${it.id}')">แก้ไขข้อมูล</button>
+          </div>
+        </div>
+      `;
+      document.getElementById('modal-detail').classList.add('open');
+    }
+
+    function openAddModal(editId) {
+      const it = editId ? items.find(i => i.id === editId) : null;
+      document.getElementById('item-form').reset();
+      syncRoomSelects();
+      document.getElementById('add-modal-title').textContent = it ? 'แก้ไขข้อมูลสิ่งของ' : 'เพิ่มของเข้าบ้าน';
+      document.getElementById('f-id').value = it ? it.id : '';
+      document.getElementById('f-name').value = it ? it.name : '';
+      document.getElementById('f-room').value = it ? it.room : (ROOMS[1]?.id || 'ห้องทำงาน');
+      document.getElementById('f-spot').value = it ? it.spot : '';
+      document.getElementById('f-code').value = it ? (it.code || '') : '';
+      document.getElementById('f-expires').value = it ? (it.expires_at || '') : '';
+      document.getElementById('modal-add').classList.add('open');
+    }
+
+    async function submitItem(e) {
+      e.preventDefault();
+      const id = document.getElementById('f-id').value;
+      const fd = new FormData();
+      fd.append('name', document.getElementById('f-name').value);
+      fd.append('room', document.getElementById('f-room').value);
+      fd.append('spot', document.getElementById('f-spot').value);
+      fd.append('code', document.getElementById('f-code').value);
+      fd.append('expires_at', document.getElementById('f-expires').value);
+      const photo = document.getElementById('f-photo').files[0];
+      if (photo) fd.append('photo', await compressImageForUpload(photo, 1024));
+
+      const url = id ? `/api/items/${id}` : '/api/items';
+      const method = id ? 'PATCH' : 'POST';
+      const res = await authFetch(url, { method, body: fd });
+      if (!res.ok) {
+        const err = await res.json();
+        return alert(err.detail || 'บันทึกไม่สำเร็จ');
+      }
+      closeModal('modal-add');
+      await Promise.all([loadItems(), loadLifecycleAlerts()]);
+    }
+
+    function showSnack(text, allowUndo = false) {
+      const sb = document.getElementById('snackbar');
+      const txtEl = document.getElementById('snack-text');
+      const undoBtn = sb ? sb.querySelector('button') : null;
+      if (!sb || !txtEl) return;
+      txtEl.textContent = text;
+      if (undoBtn) undoBtn.style.display = allowUndo ? 'inline-block' : 'none';
+      sb.classList.add('show');
+      clearTimeout(snackTimer);
+      snackTimer = setTimeout(() => sb.classList.remove('show'), allowUndo ? 6000 : 3200);
+    }
+
+    async function deleteItem(id) {
+      const res = await authFetch(`/api/items/${id}`, { method: 'DELETE' });
+      if (!res.ok) {
+        const raw = await res.text();
+        let msg = 'ลบรายการไม่สำเร็จ';
+        try { msg = JSON.parse(raw).detail || msg; } catch {}
+        return alert(msg);
+      }
+      lastDeletedId = id;
+      closeModal('modal-detail');
+      await Promise.all([loadItems(), loadLifecycleAlerts()]);
+      showSnack('ลบรายการแล้ว', true);
+    }
+
+    async function undoDelete() {
+      if (!lastDeletedId) return;
+      await authFetch(`/api/items/${lastDeletedId}/restore`, { method: 'POST' });
+      lastDeletedId = null;
+      document.getElementById('snackbar').classList.remove('show');
+      await Promise.all([loadItems(), loadLifecycleAlerts()]);
+    }
+
+    // Live AI Scan
+    async function uploadForAIScan(files) {
+      if (!files || !files.length) return;
+      const label = document.getElementById('dropzone-label');
+      const mode = document.getElementById('scan-mode').value;
+      label.textContent = `⏳ กำลังส่ง ${files.length} รูปให้ AI วิเคราะห์...`;
+
+      for (const file of Array.from(files)) {
+        const compressed = await compressImageForUpload(file, 1024);
+        const fd = new FormData();
+        fd.append('file', compressed);
+        fd.append('mode', mode);
+        const res = await authFetch('/api/ai/scan-items', { method: 'POST', body: fd });
+        if (!res.ok) {
+          const err = await res.json();
+          alert(`${file.name}: ${err.detail || 'สแกนไม่สำเร็จ'}`);
+          continue;
+        }
+        const data = await res.json();
+        (data.extracted_items || []).forEach(ex => {
+          queue.unshift({
+            checked: true,
+            name: ex.name,
+            category: ex.category,
+            room: ex.suggested_room || 'ห้องนั่งเล่น',
+            spot: 'จุดจัดเก็บใหม่',
+            code: '',
+            tip: ex.suggested_space_method || '',
+            image_path: data.image_path || '',
+            image_url: data.image_url || '',
+          });
+        });
+      }
+      label.textContent = 'คลิกเลือกรูป หรือถ่ายภาพ (JPEG / PNG / WebP)';
+      renderQueue();
+    }
+
+    function renderQueue() {
+      const badge = document.getElementById('nav-queue-count');
+      badge.textContent = queue.length;
+      badge.style.display = queue.length ? 'inline-block' : 'none';
+      document.getElementById('queue-footer').style.display = queue.length ? 'flex' : 'none';
+      const list = document.getElementById('queue-list');
+      list.innerHTML = queue.map((q, i) => `
+        <div class="queue-card">
+          <input type="checkbox" ${q.checked ? 'checked' : ''} onchange="queue[${i}].checked=this.checked" style="width:18px;height:18px;accent-color:var(--brand);">
+          ${q.image_url ? `<img src="${q.image_url}" style="width:42px;height:42px;border-radius:8px;object-fit:cover;">` : ''}
+          <input type="text" value="${q.name}" onchange="queue[${i}].name=this.value">
+          <input type="text" value="${q.spot}" placeholder="จุดเก็บ" style="max-width:140px;" onchange="queue[${i}].spot=this.value">
+          <input type="text" value="${q.code}" placeholder="รหัสกล่อง" style="max-width:90px;" onchange="queue[${i}].code=this.value">
+        </div>
+      `).join('');
+    }
+
+    async function saveSelectedQueue() {
+      const picked = queue.filter(q => q.checked);
+      for (const q of picked) {
+        const fd = new FormData();
+        fd.append('name', q.name);
+        fd.append('room', q.room);
+        fd.append('spot', q.spot || 'จุดจัดเก็บทั่วไป');
+        fd.append('code', q.code || '');
+        fd.append('category', q.category || 'ของใช้ทั่วไป');
+        fd.append('tip', q.tip || '');
+        fd.append('image_path', q.image_path || '');
+        fd.append('image_url', q.image_url || '');
+        await authFetch('/api/items', { method: 'POST', body: fd });
+      }
+      queue = queue.filter(q => !q.checked);
+      renderQueue();
+      await Promise.all([loadItems(), loadLifecycleAlerts()]);
+      switchView('home');
+    }
+
+    // Phase 3: Smart Placement Advisor
+    async function runSmartPlacement() {
+      const itemName = document.getElementById('place-item-name').value.trim();
+      const file = document.getElementById('place-item-file').files[0];
+      if (!itemName && !file) {
+        return alert('กรุณาพิมพ์ชื่อของ หรือถ่ายรูปสิ่งของก่อนครับ');
+      }
+      const btn = document.getElementById('btn-suggest-placement');
+      btn.disabled = true;
+      btn.textContent = '⏳ AI กำลังตรวจดูกล่องที่มีในบ้านและหาจุดเก็บที่เหมาะที่สุด...';
+
+      const fd = new FormData();
+      fd.append('item_name', itemName);
+      if (file) fd.append('file', await compressImageForUpload(file, 1024));
+
+      try {
+        const res = await authFetch('/api/ai/suggest-placement', { method: 'POST', body: fd });
+        if (!res.ok) {
+          const err = await res.json();
+          return alert(err.detail || 'ไม่สามารถแนะนำจุดเก็บได้ในขณะนี้');
+        }
+        const data = await res.json();
+        lastPlacementAdvice = data;
+        renderPlacementAdvice(data);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = '🧭 ให้ AI แนะนำจุดเก็บที่เหมาะที่สุด';
+      }
+    }
+
+    function renderPlacementAdvice(data) {
+      const box = document.getElementById('place-result');
+      box.style.display = 'block';
+      const roomNames = ROOMS.filter(r => r.id).map(r => r.id);
+      if (data.recommended_room && !roomNames.includes(data.recommended_room)) {
+        roomNames.push(data.recommended_room);
+      }
+      const badgeHtml = data.is_existing_box
+        ? `<span class="place-badge existing">📦 แนะนำใส่กล่องเดิมที่มีอยู่แล้ว${data.recommended_box_code ? ': ' + data.recommended_box_code : ''}</span>`
+        : `<span class="place-badge new-spot">✨ แนะนำสร้างจุดเก็บ/กล่องใหม่</span>`;
+
+      const alts = data.alternatives || [];
+      const altsHtml = alts.length ? `
+        <div style="margin-top:16px;">
+          <div style="font-size:13px; font-weight:700; color:var(--muted);">ทางเลือกสำรอง (แตะเพื่อสลับจุดเก็บ):</div>
+          <div class="alt-list">
+            ${alts.map((a, idx) => `
+              <button type="button" class="alt-btn" onclick="applyPlacementAlt(${idx})">
+                <strong>${a.room} › ${a.spot}</strong> ${a.box_code ? `<span class="box-tag">${a.box_code}</span>` : ''}
+                <div style="font-size:12px; color:var(--muted); margin-top:2px;">${a.reason}</div>
+              </button>
+            `).join('')}
+          </div>
+        </div>
+      ` : '';
+
+      box.innerHTML = `
+        <div class="place-card">
+          ${badgeHtml}
+          <div style="display:flex; gap:12px; align-items:center; margin-bottom:10px;">
+            ${data.image_url ? `<img src="${data.image_url}" class="thumb" alt="item">` : '<div class="thumb">🧭</div>'}
+            <div style="flex:1; min-width:0;">
+              <div style="font-size:16px; font-weight:700;">${data.detected_item_name}</div>
+              <div style="font-size:13px; color:var(--muted);">หมวดหมู่: ${data.category}</div>
+            </div>
+          </div>
+          <div class="tip-box" style="margin-bottom:10px;">
+            <strong>เหตุผลที่แนะนำ:</strong> ${data.reason}<br>
+            <span style="font-size:12px;">💡 วิธีเก็บ: ${data.space_tip}</span>
+          </div>
+          <div class="place-grid">
+            <div class="field" style="margin-bottom:0;">
+              <label>ห้อง</label>
+              <select id="place-save-room" class="select">
+                ${roomNames.map(n => `<option value="${n}" ${n === data.recommended_room ? 'selected' : ''}>${n}</option>`).join('')}
+              </select>
+            </div>
+            <div class="field" style="margin-bottom:0;">
+              <label>จุดเก็บ (ชั้น/ลิ้นชัก)</label>
+              <input type="text" id="place-save-spot" class="input" value="${data.recommended_spot || ''}">
+            </div>
+            <div class="field" style="margin-bottom:0;">
+              <label>รหัสกล่อง</label>
+              <input type="text" id="place-save-code" class="input" value="${data.recommended_box_code || ''}" placeholder="เช่น A-01">
+            </div>
+          </div>
+          <div style="display:flex; justify-content:flex-end; margin-top:14px;">
+            <button class="btn btn-primary" onclick="savePlacementItem()">✅ บันทึกเก็บไว้จุดนี้เลย</button>
+          </div>
+          ${altsHtml}
+        </div>
+      `;
+    }
+
+    function applyPlacementAlt(idx) {
+      if (!lastPlacementAdvice || !lastPlacementAdvice.alternatives[idx]) return;
+      const alt = lastPlacementAdvice.alternatives[idx];
+      const roomSel = document.getElementById('place-save-room');
+      if (roomSel && !Array.from(roomSel.options).some(o => o.value === alt.room)) {
+        const opt = document.createElement('option');
+        opt.value = alt.room;
+        opt.textContent = alt.room;
+        roomSel.appendChild(opt);
+      }
+      if (roomSel) roomSel.value = alt.room;
+      document.getElementById('place-save-spot').value = alt.spot || '';
+      document.getElementById('place-save-code').value = alt.box_code || '';
+    }
+
+    async function savePlacementItem() {
+      if (!lastPlacementAdvice) return;
+      const fd = new FormData();
+      fd.append('name', lastPlacementAdvice.detected_item_name);
+      fd.append('room', document.getElementById('place-save-room').value);
+      fd.append('spot', document.getElementById('place-save-spot').value || 'จุดจัดเก็บทั่วไป');
+      fd.append('code', document.getElementById('place-save-code').value || '');
+      fd.append('category', lastPlacementAdvice.category || 'ของใช้ทั่วไป');
+      fd.append('tip', lastPlacementAdvice.space_tip || '');
+      fd.append('image_path', lastPlacementAdvice.image_path || '');
+      fd.append('image_url', lastPlacementAdvice.image_url || '');
+      const res = await authFetch('/api/items', { method: 'POST', body: fd });
+      if (!res.ok) return alert('บันทึกไม่สำเร็จ');
+      document.getElementById('place-item-name').value = '';
+      document.getElementById('place-item-file').value = '';
+      document.getElementById('place-result').style.display = 'none';
+      await Promise.all([loadItems(), loadLifecycleAlerts()]);
+      switchView('home');
+    }
+
+    // Room Analyzer & Makeover (Phase 2 preserved)
+    let lastRoomSteps = [];
+    let lastRoomGear = [];
+    let uploadedRoomAngles = [];
+    let lastAnalysisId = '';
+    let savedAnalyses = [];
+    let currentMakeovers = [];
+    const ANGLE_META = [
+      { id: 'room-f1', label: 'มุม 1: หน้าประตู', tip: 'ยืนหน้าประตู กดกล้องเล็กน้อยให้เห็นพื้นถึงด้านบนตู้' },
+      { id: 'room-f2', label: 'มุม 2: ด้านซ้าย / มุมกว้าง', tip: 'หมุนกล้องต่อจากมุม 1 ให้ขอบซ้ายซ้อนแถบจางๆ ~20%' },
+      { id: 'room-f3', label: 'มุม 3: ด้านขวา / จุดที่รกสุด', tip: 'ยกกล้องระดับอก ก้มลงเล็กน้อยให้เห็นของที่ซ้อนแถวหลัง' },
+      { id: 'room-f4', label: 'มุม 4: ผนังฝั่งประตู (เสริม)', tip: 'หันกลับมองผนังฝั่งประตู เพื่อเช็กพื้นที่ว่างสำหรับตั้งชั้น' }
+    ];
+    let capturedAngleFiles = [null, null, null, null];
+    let guidedStream = null;
+    let guidedActiveIdx = 0;
+
+    function setAnglePreview(idx, file) {
+      const wrap = document.getElementById(`angle-prev-${idx}`);
+      const img = document.getElementById(`angle-img-${idx}`);
+      if (!wrap || !img) return;
+      if (!file) {
+        wrap.style.display = 'none';
+        img.src = '';
+        return;
+      }
+      img.src = URL.createObjectURL(file);
+      wrap.style.display = 'block';
+    }
+
+    function onAngleFileSelected(idx, input) {
+      const f = input.files && input.files[0] ? input.files[0] : null;
+      capturedAngleFiles[idx] = f;
+      setAnglePreview(idx, f);
+    }
+
+    function clearAnglePhoto(idx) {
+      capturedAngleFiles[idx] = null;
+      const inp = document.getElementById(ANGLE_META[idx].id);
+      if (inp) inp.value = '';
+      setAnglePreview(idx, null);
+    }
+
+    function getAngleFile(idx) {
+      const inp = document.getElementById(ANGLE_META[idx].id);
+      return capturedAngleFiles[idx] || (inp && inp.files && inp.files[0]) || null;
+    }
+
+    function drawGhostOverlap(prevFile) {
+      const box = document.getElementById('cam-ghost-overlap');
+      const canvas = document.getElementById('cam-ghost-canvas');
+      if (!box || !canvas || !prevFile) {
+        if (box) box.style.display = 'none';
+        return;
+      }
+      const img = new Image();
+      img.onload = () => {
+        const sliceW = Math.max(1, Math.round(img.width * 0.2));
+        canvas.width = sliceW;
+        canvas.height = img.height;
+        const ctx = canvas.getContext('2d');
+        ctx.clearRect(0, 0, sliceW, img.height);
+        ctx.drawImage(img, img.width - sliceW, 0, sliceW, img.height, 0, 0, sliceW, img.height);
+        box.style.display = 'block';
+      };
+      img.src = URL.createObjectURL(prevFile);
+    }
+
+    async function openGuidedCamera(idx) {
+      guidedActiveIdx = idx;
+      const meta = ANGLE_META[idx];
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        document.getElementById(meta.id).click();
+        return;
+      }
+      document.getElementById('guided-cam-title').textContent = `📷 ${meta.label}`;
+      document.getElementById('cam-guide-tip').textContent = meta.tip;
+      const prevFile = idx > 0 ? getAngleFile(idx - 1) : null;
+      drawGhostOverlap(prevFile);
+      document.getElementById('modal-guided-cam').classList.add('open');
+      try {
+        guidedStream = await navigator.mediaDevices.getUserMedia({
+          video: { facingMode: { ideal: 'environment' }, width: { ideal: 1920 }, height: { ideal: 1080 } },
+          audio: false
+        });
+        const video = document.getElementById('guided-cam-video');
+        video.srcObject = guidedStream;
+      } catch (err) {
+        closeGuidedCamera();
+        document.getElementById(meta.id).click();
+      }
+    }
+
+    function closeGuidedCamera() {
+      if (guidedStream) {
+        guidedStream.getTracks().forEach(t => t.stop());
+        guidedStream = null;
+      }
+      const video = document.getElementById('guided-cam-video');
+      if (video) video.srcObject = null;
+      closeModal('modal-guided-cam');
+    }
+
+    function fallbackPickAngleFile() {
+      const meta = ANGLE_META[guidedActiveIdx];
+      closeGuidedCamera();
+      if (meta) document.getElementById(meta.id).click();
+    }
+
+    function captureGuidedPhoto() {
+      const video = document.getElementById('guided-cam-video');
+      if (!video || !video.videoWidth) return;
+      const canvas = document.createElement('canvas');
+      canvas.width = video.videoWidth;
+      canvas.height = video.videoHeight;
+      canvas.getContext('2d').drawImage(video, 0, 0, canvas.width, canvas.height);
+      canvas.toBlob(blob => {
+        if (!blob) return;
+        const file = new File([blob], `room_angle_${guidedActiveIdx + 1}.jpg`, { type: 'image/jpeg' });
+        capturedAngleFiles[guidedActiveIdx] = file;
+        setAnglePreview(guidedActiveIdx, file);
+        closeGuidedCamera();
+      }, 'image/jpeg', 0.92);
+    }
+
+    function syncMakeoverAngleSelect() {
+      const sel = document.getElementById('makeover-angle-select');
+      if (!sel) return;
+      if (!uploadedRoomAngles.length) {
+        sel.innerHTML = '';
+        sel.style.display = 'none';
+        const oldNote = document.getElementById('iso-gate-note');
+        if (oldNote) oldNote.remove();
+        return;
+      }
+      sel.style.display = 'inline-block';
+      const canUse3D = uploadedRoomAngles.length >= 2 && Boolean(floorplanFile);
+      if (canUse3D) {
+        sel.innerHTML = `<option value="-1">🏠 ภาพรวมทั้งห้อง (3D Isometric • รวม ${uploadedRoomAngles.length} มุม + ผัง 2D)</option>`;
+        sel.value = '-1';
+      } else {
+        sel.innerHTML = uploadedRoomAngles.map((a, idx) =>
+          `<option value="${idx}">สร้างภาพ: ${a.label}</option>`
+        ).join('');
+        // Default to the clearest angle when 3D is gated off (prefer มุม 3 if available, else first)
+        const bestIdx = uploadedRoomAngles.findIndex(a => (a.label || '').includes('มุม 3') || (a.label || '').includes('จุดที่รก'));
+        sel.value = String(bestIdx >= 0 ? bestIdx : 0);
+      }
+      let gateNote = document.getElementById('iso-gate-note');
+      if (uploadedRoomAngles.length >= 2 && !floorplanFile) {
+        if (!gateNote) {
+          gateNote = document.createElement('div');
+          gateNote.id = 'iso-gate-note';
+          gateNote.style.cssText = 'font-size:12px; color:#667085; margin-top:6px;';
+          sel.parentElement?.parentElement?.after(gateNote);
+        }
+        gateNote.textContent = '💡 แนบ/วาดผังห้อง 2D เพิ่มเพื่อเปิดโหมดภาพรวมทั้งห้อง (3D Isometric) ที่แม่นยำขึ้น';
+      } else if (gateNote) {
+        gateNote.remove();
+      }
+    }
+
+    let floorplanFile = null;
+    let floorplanLayoutText = '';
+    let pendingAuditObj = null;
+    let fpTool = 'draw';
+    let fpShape = 'rect'; // 'rect' | 'square' | 'circle' | 'oval'
+    let fpVertical = false;
+    let fpSize = 'M'; // 'S' | 'M' | 'L'
+    let fpDrawing = false;
+    let fpCurrentStroke = null;
+    let fpStrokes = [];
+    let fpItems = [];
+    let fpSelectedId = null;
+    let fpDraggingId = null;
+    let fpResizingId = null;
+    let fpDragOffset = { x: 0, y: 0 };
+    let fpPointerDownPos = null;
+    let fpDraggedMoved = false;
+    let fpHistory = [];
+    let fpInitialized = false;
+
+    const FP_SIZES = {
+      S: { label: 'เล็ก', long: 84, short: 32, sq: 48, font: 12 },
+      M: { label: 'ปกติ', long: 116, short: 38, sq: 68, font: 13 },
+      L: { label: 'ใหญ่', long: 158, short: 48, sq: 96, font: 15 }
+    };
+
+    const FP_SHAPES = {
+      rect:   { label: '▭ ผืนผ้า' },
+      square: { label: '◻️ จัตุรัส' },
+      circle: { label: '⚪ วงกลม' },
+      oval:   { label: '⬭ วงรี' }
+    };
+
+    function computeDefaultDims(shape, sizeKey, vertical) {
+      const cfg = FP_SIZES[sizeKey || 'M'] || FP_SIZES.M;
+      if (shape === 'square' || shape === 'circle') {
+        return { w: cfg.sq, h: cfg.sq };
+      }
+      if (shape === 'oval') {
+        return vertical ? { w: cfg.short + 14, h: cfg.long } : { w: cfg.long, h: cfg.short + 14 };
+      }
+      return vertical ? { w: cfg.short, h: cfg.long } : { w: cfg.long, h: cfg.short };
+    }
+
+    function getFpItemDims(item) {
+      const cfg = FP_SIZES[item.size || 'M'] || FP_SIZES.M;
+      if (typeof item.w === 'number' && typeof item.h === 'number') {
+        return { w: item.w, h: item.h, font: cfg.font };
+      }
+      const d = computeDefaultDims(item.shape || 'rect', item.size || 'M', !!item.vertical);
+      return { w: d.w, h: d.h, font: cfg.font };
+    }
+
+    function getFpItemColors(label) {
+      if (label === 'ประตู' || label === 'หน้าต่าง') return { fill: '#dcfce7', stroke: '#15803d' };
+      if (label === 'กองของ') return { fill: '#fef3c7', stroke: '#d97706' };
+      return { fill: '#e0f2fe', stroke: '#0369a1' };
+    }
+
+    function getRoomDimensionsText() {
+      const w = (document.getElementById('room-dim-w')?.value || '').trim();
+      const l = (document.getElementById('room-dim-l')?.value || '').trim();
+      if (w && l) return `กว้าง ${w} ม. × ยาว ${l} ม.`;
+      if (w) return `กว้าง ${w} ม.`;
+      if (l) return `ยาว ${l} ม.`;
+      return '';
+    }
+
+    function setFloorplanPreview(file) {
+      floorplanFile = file;
+      const wrap = document.getElementById('floorplan-preview-wrap');
+      const img = document.getElementById('floorplan-preview-img');
+      if (!wrap || !img) return;
+      if (!file) {
+        wrap.style.display = 'none';
+        img.src = '';
+        return;
+      }
+      img.src = URL.createObjectURL(file);
+      wrap.style.display = 'flex';
+    }
+
+    function onFloorplanFileSelected(input) {
+      const f = input.files && input.files[0] ? input.files[0] : null;
+      if (f) setFloorplanPreview(f);
+    }
+
+    function clearFloorplan() {
+      const inp = document.getElementById('room-floorplan-file');
+      if (inp) inp.value = '';
+      setFloorplanPreview(null);
+    }
+
+    function pushFpSnapshot() {
+      fpHistory.push(JSON.stringify({ items: fpItems, strokes: fpStrokes }));
+      if (fpHistory.length > 40) fpHistory.shift();
+    }
+
+    function updateFpControlBar() {
+      const shapeBtn = document.getElementById('fp-shape-btn');
+      const orientBtn = document.getElementById('fp-orient-btn');
+      const sizeBtn = document.getElementById('fp-size-btn');
+      const rotBtn = document.getElementById('fp-rot-sel-btn');
+      const delBtn = document.getElementById('fp-del-sel-btn');
+      if (shapeBtn) {
+        shapeBtn.textContent = `รูปทรง: ${(FP_SHAPES[fpShape] || FP_SHAPES.rect).label}`;
+      }
+      if (orientBtn) {
+        orientBtn.textContent = fpVertical ? '↕️ แนววาง: แนวตั้ง' : '↔️ แนววาง: แนวนอน';
+      }
+      if (sizeBtn) {
+        sizeBtn.textContent = `📏 ขนาด: ${(FP_SIZES[fpSize] || FP_SIZES.M).label}`;
+      }
+      const hasSel = !!fpItems.find(it => it.id === fpSelectedId);
+      if (rotBtn) rotBtn.disabled = !hasSel;
+      if (delBtn) delBtn.disabled = !hasSel;
+    }
+
+    function drawFpBackground(ctx, w, h) {
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(0, 0, w, h);
+      ctx.strokeStyle = '#e2e8f0';
+      ctx.lineWidth = 1;
+      for (let x = 30; x < w; x += 30) {
+        ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, h); ctx.stroke();
+      }
+      for (let y = 30; y < h; y += 30) {
+        ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke();
+      }
+      ctx.strokeStyle = '#94a3b8';
+      ctx.lineWidth = 2;
+      ctx.strokeRect(24, 24, w - 48, h - 48);
+    }
+
+    function getResizeHandlePos(item) {
+      const { w, h } = getFpItemDims(item);
+      return { x: item.x + w / 2 + 4, y: item.y + h / 2 + 4 };
+    }
+
+    function renderFpCanvas(showSelection = true) {
+      const canvas = document.getElementById('fp-canvas');
+      if (!canvas) return;
+      const ctx = canvas.getContext('2d');
+      drawFpBackground(ctx, canvas.width, canvas.height);
+
+      // Draw freehand strokes
+      ctx.strokeStyle = '#0f172a';
+      ctx.lineWidth = 3;
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+      for (const stroke of fpStrokes) {
+        if (!stroke || stroke.length < 2) continue;
+        ctx.beginPath();
+        ctx.moveTo(stroke[0].x, stroke[0].y);
+        for (let i = 1; i < stroke.length; i++) ctx.lineTo(stroke[i].x, stroke[i].y);
+        ctx.stroke();
+      }
+
+      // Draw placed items with shape support
+      for (const item of fpItems) {
+        const shape = item.shape || 'rect';
+        const { w, h, font } = getFpItemDims(item);
+        const col = getFpItemColors(item.label);
+        ctx.save();
+        ctx.fillStyle = col.fill;
+        ctx.strokeStyle = col.stroke;
+        ctx.lineWidth = 2;
+
+        if (shape === 'circle' || shape === 'oval') {
+          ctx.beginPath();
+          ctx.ellipse(item.x, item.y, Math.max(8, w / 2), Math.max(8, h / 2), 0, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+        } else {
+          ctx.fillRect(item.x - w / 2, item.y - h / 2, w, h);
+          ctx.strokeRect(item.x - w / 2, item.y - h / 2, w, h);
+        }
+
+        // Text orientation: rotate only when clearly tall (vertical) rectangle/oval
+        const rotateText = (shape === 'rect' || shape === 'oval') && h > w * 1.15;
+        ctx.translate(item.x, item.y);
+        if (rotateText) ctx.rotate(-Math.PI / 2);
+        ctx.fillStyle = '#0f172a';
+        ctx.font = `bold ${font}px sans-serif`;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        const maxTextW = Math.max(18, (rotateText ? h : w) - 12);
+        ctx.fillText(item.label, 0, 0, maxTextW);
+        ctx.restore();
+
+        // Selection frame & bottom-right resize handle
+        if (showSelection && item.id === fpSelectedId) {
+          ctx.save();
+          ctx.strokeStyle = '#2563eb';
+          ctx.lineWidth = 2;
+          ctx.setLineDash([5, 3]);
+          ctx.strokeRect(item.x - w / 2 - 4, item.y - h / 2 - 4, w + 8, h + 8);
+          ctx.setLineDash([]);
+          const hp = getResizeHandlePos(item);
+          ctx.fillStyle = '#2563eb';
+          ctx.strokeStyle = '#ffffff';
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.arc(hp.x, hp.y, 7, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+          ctx.restore();
+        }
+      }
+      updateFpControlBar();
+    }
+
+    function hitTestResizeHandle(pos) {
+      if (!fpSelectedId) return null;
+      const sel = fpItems.find(it => it.id === fpSelectedId);
+      if (!sel) return null;
+      const hp = getResizeHandlePos(sel);
+      if (Math.hypot(pos.x - hp.x, pos.y - hp.y) <= 13) return sel;
+      return null;
+    }
+
+    function hitTestFpItem(pos) {
+      for (let i = fpItems.length - 1; i >= 0; i--) {
+        const it = fpItems[i];
+        const { w, h } = getFpItemDims(it);
+        const shape = it.shape || 'rect';
+        if (shape === 'circle' || shape === 'oval') {
+          const dx = (pos.x - it.x) / Math.max(1, w / 2);
+          const dy = (pos.y - it.y) / Math.max(1, h / 2);
+          if (dx * dx + dy * dy <= 1.08) return it;
+        } else {
+          if (pos.x >= it.x - w / 2 && pos.x <= it.x + w / 2 && pos.y >= it.y - h / 2 && pos.y <= it.y + h / 2) {
+            return it;
+          }
+        }
+      }
+      return null;
+    }
+
+    function initFpCanvas() {
+      if (fpInitialized) return;
+      fpInitialized = true;
+      const canvas = document.getElementById('fp-canvas');
+      fpStrokes = [];
+      fpItems = [];
+      fpSelectedId = null;
+      fpHistory = [];
+      pushFpSnapshot();
+      renderFpCanvas(true);
+
+      const getPos = (e) => {
+        const rect = canvas.getBoundingClientRect();
+        const pt = e.touches && e.touches.length ? e.touches[0] : (e.changedTouches && e.changedTouches.length ? e.changedTouches[0] : e);
+        return {
+          x: (pt.clientX - rect.left) * (canvas.width / rect.width),
+          y: (pt.clientY - rect.top) * (canvas.height / rect.height)
+        };
+      };
+
+      const start = (e) => {
+        e.preventDefault();
+        const pos = getPos(e);
+        fpPointerDownPos = pos;
+        fpDraggedMoved = false;
+
+        if (fpTool === 'draw') {
+          fpSelectedId = null;
+          fpDrawing = true;
+          fpCurrentStroke = [pos];
+          fpStrokes.push(fpCurrentStroke);
+          renderFpCanvas(true);
+          return;
+        }
+
+        // Check resize handle first
+        const handleHit = hitTestResizeHandle(pos);
+        if (handleHit) {
+          fpResizingId = handleHit.id;
+          return;
+        }
+
+        const hit = hitTestFpItem(pos);
+        if (hit) {
+          fpDraggingId = hit.id;
+          fpDragOffset = { x: pos.x - hit.x, y: pos.y - hit.y };
+          canvas.dataset.wasSelected = (fpSelectedId === hit.id) ? '1' : '0';
+          fpSelectedId = hit.id;
+          fpShape = hit.shape || 'rect';
+          fpVertical = !!hit.vertical;
+          fpSize = hit.size || 'M';
+          renderFpCanvas(true);
+          return;
+        }
+
+        if (fpTool === 'select') {
+          fpSelectedId = null;
+          renderFpCanvas(true);
+          return;
+        }
+
+        // Place new furniture/structure item on empty space
+        const d = computeDefaultDims(fpShape, fpSize, fpVertical);
+        const newItem = {
+          id: 'fp_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+          label: fpTool,
+          shape: fpShape,
+          x: Math.max(20, Math.min(canvas.width - 20, pos.x)),
+          y: Math.max(20, Math.min(canvas.height - 20, pos.y)),
+          w: d.w,
+          h: d.h,
+          vertical: fpVertical,
+          size: fpSize
+        };
+        fpItems.push(newItem);
+        fpSelectedId = newItem.id;
+        fpDraggingId = newItem.id;
+        fpDragOffset = { x: 0, y: 0 };
+        canvas.dataset.wasSelected = '0';
+        pushFpSnapshot();
+        renderFpCanvas(true);
+      };
+
+      const move = (e) => {
+        if (!fpDrawing && !fpDraggingId && !fpResizingId) return;
+        e.preventDefault();
+        const pos = getPos(e);
+        if (fpDrawing && fpCurrentStroke) {
+          fpCurrentStroke.push(pos);
+          renderFpCanvas(true);
+          return;
+        }
+        if (fpResizingId) {
+          const item = fpItems.find(it => it.id === fpResizingId);
+          if (!item) return;
+          fpDraggedMoved = true;
+          let nw = Math.max(28, Math.min(canvas.width - 20, Math.abs(pos.x - item.x) * 2));
+          let nh = Math.max(28, Math.min(canvas.height - 20, Math.abs(pos.y - item.y) * 2));
+          if (item.shape === 'square' || item.shape === 'circle') {
+            const side = Math.max(28, Math.min(Math.max(nw, nh), 260));
+            nw = side;
+            nh = side;
+          }
+          item.w = Math.round(nw);
+          item.h = Math.round(nh);
+          item.vertical = item.h > item.w * 1.15;
+          fpVertical = item.vertical;
+          renderFpCanvas(true);
+          return;
+        }
+        if (fpDraggingId) {
+          const item = fpItems.find(it => it.id === fpDraggingId);
+          if (!item) return;
+          if (fpPointerDownPos && Math.hypot(pos.x - fpPointerDownPos.x, pos.y - fpPointerDownPos.y) > 5) {
+            fpDraggedMoved = true;
+          }
+          item.x = Math.max(16, Math.min(canvas.width - 16, pos.x - fpDragOffset.x));
+          item.y = Math.max(16, Math.min(canvas.height - 16, pos.y - fpDragOffset.y));
+          renderFpCanvas(true);
+        }
+      };
+
+      const end = () => {
+        if (fpDrawing) {
+          fpDrawing = false;
+          fpCurrentStroke = null;
+          pushFpSnapshot();
+          renderFpCanvas(true);
+          return;
+        }
+        if (fpResizingId) {
+          fpResizingId = null;
+          if (fpDraggedMoved) pushFpSnapshot();
+          renderFpCanvas(true);
+          return;
+        }
+        if (fpDraggingId) {
+          const id = fpDraggingId;
+          fpDraggingId = null;
+          if (fpDraggedMoved) {
+            pushFpSnapshot();
+          } else if (canvas.dataset.wasSelected === '1') {
+            const item = fpItems.find(it => it.id === id);
+            if (item) {
+              const d = getFpItemDims(item);
+              item.w = d.h;
+              item.h = d.w;
+              item.vertical = !item.vertical;
+              fpVertical = item.vertical;
+              pushFpSnapshot();
+            }
+          }
+          renderFpCanvas(true);
+        }
+      };
+
+      canvas.addEventListener('mousedown', start);
+      canvas.addEventListener('mousemove', move);
+      window.addEventListener('mouseup', end);
+      canvas.addEventListener('touchstart', start, { passive: false });
+      canvas.addEventListener('touchmove', move, { passive: false });
+      window.addEventListener('touchend', end);
+    }
+
+    function openFloorplanModal() {
+      initFpCanvas();
+      renderCustomFpTags();
+      document.getElementById('modal-floorplan').classList.add('open');
+      renderFpCanvas(true);
+    }
+
+    function setFpTool(tool, btn) {
+      fpTool = tool;
+      document.querySelectorAll('#fp-toolbar .fp-tool-btn').forEach(b => b.classList.remove('active'));
+      if (btn) btn.classList.add('active');
+      const canvas = document.getElementById('fp-canvas');
+      if (canvas) canvas.style.cursor = (tool === 'draw') ? 'crosshair' : (tool === 'select' ? 'move' : 'copy');
+    }
+
+    function cycleFpShape() {
+      const order = ['rect', 'square', 'circle', 'oval'];
+      fpShape = order[(order.indexOf(fpShape) + 1) % order.length];
+      const sel = fpItems.find(it => it.id === fpSelectedId);
+      if (sel) {
+        sel.shape = fpShape;
+        const d = computeDefaultDims(fpShape, sel.size || fpSize, !!sel.vertical);
+        sel.w = d.w;
+        sel.h = d.h;
+        pushFpSnapshot();
+      }
+      renderFpCanvas(true);
+    }
+
+    const FP_CUSTOM_STORAGE_KEY = 'ai_smarthome_fp_custom_tags';
+
+    function loadCustomFpTags() {
+      try {
+        const raw = localStorage.getItem(FP_CUSTOM_STORAGE_KEY);
+        const arr = raw ? JSON.parse(raw) : [];
+        return Array.isArray(arr) ? arr.filter(x => typeof x === 'string' && x.trim()) : [];
+      } catch (e) { return []; }
+    }
+
+    function saveCustomFpTags(tags) {
+      try { localStorage.setItem(FP_CUSTOM_STORAGE_KEY, JSON.stringify(tags)); } catch (e) {}
+    }
+
+    function renderCustomFpTags(selectLabel = null) {
+      const toolbar = document.getElementById('fp-toolbar');
+      const addBtn = document.getElementById('fp-add-custom-btn');
+      if (!toolbar || !addBtn) return;
+      toolbar.querySelectorAll('.fp-custom-chip').forEach(el => el.remove());
+      const tags = loadCustomFpTags();
+      let toSelectBtn = null;
+      for (const label of tags) {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'fp-tool-btn fp-custom-chip';
+        btn.dataset.tool = label;
+        btn.onclick = () => setFpTool(label, btn);
+        const span = document.createElement('span');
+        span.textContent = '🏷️ ' + label;
+        const del = document.createElement('span');
+        del.className = 'fp-custom-del';
+        del.title = 'ลบป้ายนี้';
+        del.textContent = '×';
+        del.onclick = (ev) => {
+          ev.stopPropagation();
+          removeCustomFpTag(label);
+        };
+        btn.appendChild(span);
+        btn.appendChild(del);
+        toolbar.insertBefore(btn, addBtn);
+        if (selectLabel === label) toSelectBtn = btn;
+      }
+      if (toSelectBtn) setFpTool(selectLabel, toSelectBtn);
+    }
+
+    function addCustomFpTag() {
+      const name = prompt('พิมพ์ชื่อป้ายใหม่ที่ต้องการเพิ่ม (เช่น ตู้เย็น, ทีวี, แอร์, เครื่องซักผ้า):', '');
+      if (!name || !name.trim()) return;
+      const clean = name.trim().slice(0, 18);
+      const tags = loadCustomFpTags();
+      if (!tags.includes(clean)) {
+        tags.push(clean);
+        saveCustomFpTags(tags);
+      }
+      renderCustomFpTags(clean);
+    }
+
+    function removeCustomFpTag(label) {
+      const tags = loadCustomFpTags().filter(t => t !== label);
+      saveCustomFpTags(tags);
+      renderCustomFpTags();
+      if (fpTool === label) {
+        const selectBtn = document.querySelector('#fp-toolbar .fp-tool-btn[data-tool="select"]');
+        setFpTool('select', selectBtn);
+      }
+    }
+
+    function toggleFpOrientation() {
+      fpVertical = !fpVertical;
+      const sel = fpItems.find(it => it.id === fpSelectedId);
+      if (sel) {
+        const d = getFpItemDims(sel);
+        sel.w = d.h;
+        sel.h = d.w;
+        sel.vertical = fpVertical;
+        pushFpSnapshot();
+      }
+      renderFpCanvas(true);
+    }
+
+    function cycleFpSize() {
+      const order = ['S', 'M', 'L'];
+      fpSize = order[(order.indexOf(fpSize) + 1) % order.length];
+      const sel = fpItems.find(it => it.id === fpSelectedId);
+      if (sel) {
+        sel.size = fpSize;
+        const d = computeDefaultDims(sel.shape || 'rect', fpSize, !!sel.vertical);
+        sel.w = d.w;
+        sel.h = d.h;
+        pushFpSnapshot();
+      }
+      renderFpCanvas(true);
+    }
+
+    function rotateSelectedFpItem() {
+      const sel = fpItems.find(it => it.id === fpSelectedId);
+      if (!sel) return;
+      const d = getFpItemDims(sel);
+      sel.w = d.h;
+      sel.h = d.w;
+      sel.vertical = !sel.vertical;
+      fpVertical = sel.vertical;
+      pushFpSnapshot();
+      renderFpCanvas(true);
+    }
+
+    function deleteSelectedFpItem() {
+      if (!fpSelectedId) return;
+      fpItems = fpItems.filter(it => it.id !== fpSelectedId);
+      fpSelectedId = null;
+      pushFpSnapshot();
+      renderFpCanvas(true);
+    }
+
+    function undoFpCanvas() {
+      if (fpHistory.length <= 1) return;
+      fpHistory.pop();
+      try {
+        const prev = JSON.parse(fpHistory[fpHistory.length - 1]);
+        fpItems = prev.items || [];
+        fpStrokes = prev.strokes || [];
+        fpSelectedId = null;
+        renderFpCanvas(true);
+      } catch (e) {}
+    }
+
+    function clearFpCanvas() {
+      fpItems = [];
+      fpStrokes = [];
+      fpSelectedId = null;
+      fpHistory = [];
+      pushFpSnapshot();
+      renderFpCanvas(true);
+    }
+
+    function buildFloorplanLayoutSummary(canvasW, canvasH) {
+      if (!fpItems || !fpItems.length) return '';
+      const pad = 24;
+      const innerW = Math.max(1, canvasW - pad * 2);
+      const innerH = Math.max(1, canvasH - pad * 2);
+      const toPct = (v, max) => Math.max(0, Math.min(100, Math.round((v / max) * 100)));
+      const doors = [];
+      const others = [];
+      fpItems.forEach(it => {
+        const cx = toPct((it.x + it.w / 2) - pad, innerW);
+        const cy = toPct((it.y + it.h / 2) - pad, innerH);
+        const wp = toPct(it.w, innerW);
+        const hp = toPct(it.h, innerH);
+        const wallHints = [];
+        if (cy <= 22) wallHints.push('BACK WALL');
+        else if (cy >= 78) wallHints.push('FRONT WALL');
+        if (cx <= 16) wallHints.push('LEFT WALL');
+        else if (cx >= 84) wallHints.push('RIGHT WALL');
+        const zone = wallHints.length ? wallHints.join(' + ') : `INTERIOR (x=${cx}%, y=${cy}%)`;
+        const desc = `${it.label} at ${zone} [center x=${cx}%, y=${cy}%, size ${wp}%×${hp}%]`;
+        if ((it.label || '').includes('ประตู')) doors.push(desc);
+        else others.push(desc);
+      });
+      const parts = [];
+      const dims = getRoomDimensionsText();
+      if (dims) parts.push(`Room dimensions: ${dims}`);
+      parts.push(`Total doors on blueprint: ${doors.length}${doors.length ? ' -> ' + doors.join('; ') : ' (none drawn)'}`);
+      if (others.length) parts.push(`Furniture/zones (x:0%=LEFT..100%=RIGHT, y:0%=BACK..100%=FRONT): ${others.join('; ')}`);
+      return parts.join(' | ');
+    }
+
+    function saveFloorplanSketch() {
+      const canvas = document.getElementById('fp-canvas');
+      floorplanLayoutText = buildFloorplanLayoutSummary(canvas.width, canvas.height);
+      // Render clean without blue selection border before exporting
+      renderFpCanvas(false);
+      const margin = 34;
+      const outCanvas = document.createElement('canvas');
+      outCanvas.width = canvas.width + margin * 2;
+      outCanvas.height = canvas.height + margin * 2;
+      const octx = outCanvas.getContext('2d');
+      octx.fillStyle = '#ffffff';
+      octx.fillRect(0, 0, outCanvas.width, outCanvas.height);
+      octx.drawImage(canvas, margin, margin);
+      // Stamp clear wall direction markers & dimensions in outer margin for AI blueprint accuracy
+      octx.fillStyle = '#1f5c3f';
+      octx.font = 'bold 13px sans-serif';
+      octx.textAlign = 'center';
+      octx.textBaseline = 'middle';
+      const wDim = (document.getElementById('room-dim-w')?.value || '').trim();
+      const lDim = (document.getElementById('room-dim-l')?.value || '').trim();
+      octx.fillText(wDim ? `BACK WALL (${wDim} m)` : 'BACK WALL', outCanvas.width / 2, margin / 2);
+      octx.fillStyle = '#6b7280';
+      octx.fillText('FRONT (CUTAWAY OPEN)', outCanvas.width / 2, outCanvas.height - margin / 2);
+      octx.save();
+      octx.translate(margin / 2, outCanvas.height / 2);
+      octx.rotate(-Math.PI / 2);
+      octx.fillStyle = '#1f5c3f';
+      octx.fillText(lDim ? `LEFT WALL (${lDim} m)` : 'LEFT WALL', 0, 0);
+      octx.restore();
+      octx.save();
+      octx.translate(outCanvas.width - margin / 2, outCanvas.height / 2);
+      octx.rotate(Math.PI / 2);
+      octx.fillStyle = '#6b7280';
+      octx.fillText('RIGHT WALL', 0, 0);
+      octx.restore();
+      outCanvas.toBlob(blob => {
+        renderFpCanvas(true);
+        if (!blob) return;
+        const file = new File([blob], 'room_floorplan_2d.jpg', { type: 'image/jpeg' });
+        setFloorplanPreview(file);
+        closeModal('modal-floorplan');
+      }, 'image/jpeg', 0.92);
+    }
+
+    async function collectRoomPhotosFormData() {
+      const fd = new FormData();
+      uploadedRoomAngles = [];
+      for (let i = 0; i < ANGLE_META.length; i++) {
+        const meta = ANGLE_META[i];
+        const f = getAngleFile(i);
+        if (f) {
+          const compressed = await compressImageForUpload(f, 1600);
+          fd.append('files', compressed);
+          fd.append('angle_labels', meta.label);
+          uploadedRoomAngles.push({ label: meta.label, file: compressed });
+        }
+      }
+      if (floorplanFile) {
+        const compFp = await compressImageForUpload(floorplanFile, 1280);
+        fd.append('floorplan', compFp);
+      }
+      return fd;
+    }
+
+    async function runRoomAudit() {
+      const fd = await collectRoomPhotosFormData();
+      if (!uploadedRoomAngles.length) return alert('กรุณาเลือกรูปห้องอย่างน้อย 1 มุมครับ');
+      syncMakeoverAngleSelect();
+
+      const purposeVal = document.getElementById('room-purpose').value;
+      const permanentVal = document.getElementById('room-permanent').value.trim();
+      const dimsVal = getRoomDimensionsText();
+      const isDeep = document.getElementById('room-deep-mode').checked;
+      fd.append('room_purpose', purposeVal);
+      fd.append('permanent_items', permanentVal);
+      fd.append('room_dimensions', dimsVal);
+      fd.append('analysis_mode', isDeep ? 'deep' : 'standard');
+
+      const btn = document.getElementById('btn-audit-room');
+      btn.disabled = true;
+      setBtnWorking(btn, true);
+      btn.textContent = isDeep ? 'กำลังสแกนห้อง Pass 1 (Deep)...' : 'กำลังสแกนสำรวจห้อง (Pass 1)...';
+      let res;
+      try {
+        res = await authFetch('/api/ai/audit-room', { method: 'POST', body: fd });
+      } finally {
+        btn.disabled = false;
+        setBtnWorking(btn, false);
+        btn.textContent = '🔎 ขั้นที่ 1: สแกนสำรวจห้อง (ตรวจแก้ก่อนวางแผน)';
+      }
+      if (!res.ok) {
+        const err = await res.json();
+        return alert(err.detail || err.error || 'สแกนห้องไม่สำเร็จ');
+      }
+      const data = await res.json();
+      pendingAuditObj = data.audit || null;
+      const reviewBox = document.getElementById('room-audit-review');
+      reviewBox.style.display = 'block';
+      document.getElementById('audit-review-meta').textContent =
+        `ตรวจพบ ${pendingAuditObj?.zones?.length || 0} โซน • รวมประมาณ ${pendingAuditObj?.total_items_detected || 0} กลุ่มสิ่งของ (${data.model_used || ''})`;
+      document.getElementById('audit-review-zones').innerHTML = (pendingAuditObj?.zones || []).map(z => `
+        <div class="zone-card" style="background:#fff;">
+          <div class="zone-card-title">
+            <span>${z.zone_name}</span>
+            <span class="zone-vol-badge">${z.estimated_volume || ''}</span>
+          </div>
+          <div style="color:var(--muted); font-size:12px;">${(z.items_found || []).join(' • ')}</div>
+        </div>
+      `).join('');
+      const pills = [
+        ...(pendingAuditObj?.permanent_constraints || []).map(x => `<span class="audit-pill">📌 ${x}</span>`),
+        ...(pendingAuditObj?.available_wall_or_floor_spaces || []).map(x => `<span class="audit-pill">🟩 ว่าง: ${x}</span>`),
+        ...(pendingAuditObj?.out_of_place_items || []).map(x => `<span class="audit-pill" style="background:#fef2f2;color:#b91c1c;border-color:#fecaca;">🚫 ผิดห้อง: ${x}</span>`),
+        ...(pendingAuditObj?.flat_surface_issues || []).map(x => `<span class="audit-pill" style="background:#fffbeb;color:#b45309;border-color:#fde68a;">🧹 แนวราบ: ${x}</span>`)
+      ];
+      document.getElementById('audit-review-pills').innerHTML = pills.join('') || '<span class="audit-pill">-</span>';
+      reviewBox.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+
+    async function runRoomAnalysis(useVerifiedAudit = false) {
+      const fd = await collectRoomPhotosFormData();
+      if (!uploadedRoomAngles.length) return alert('กรุณาเลือกรูปห้องอย่างน้อย 1 มุมครับ');
+      currentMakeovers = [];
+      syncMakeoverAngleSelect();
+
+      const budgetVal = document.getElementById('room-budget').value;
+      const styleVal = document.getElementById('room-style').value;
+      const profileVal = document.getElementById('room-profile')?.value || 'visible_detailed';
+      const purposeVal = document.getElementById('room-purpose').value;
+      const permanentVal = document.getElementById('room-permanent').value.trim();
+      const dimsVal = getRoomDimensionsText();
+      const corrVal = (document.getElementById('room-audit-corrections')?.value || '').trim();
+      const isDeep = document.getElementById('room-deep-mode').checked;
+      fd.append('budget_thb', budgetVal);
+      fd.append('room_style', styleVal);
+      fd.append('organizing_profile', profileVal);
+      fd.append('room_purpose', purposeVal);
+      fd.append('permanent_items', permanentVal);
+      fd.append('room_dimensions', dimsVal);
+      fd.append('analysis_mode', isDeep ? 'deep' : 'standard');
+      if (useVerifiedAudit && pendingAuditObj) {
+        fd.append('audit_json', JSON.stringify(pendingAuditObj));
+      }
+      if (corrVal) {
+        fd.append('user_corrections', corrVal);
+      }
+
+      const btn = useVerifiedAudit ? document.getElementById('btn-confirm-pass2') : document.getElementById('btn-analyze-room');
+      const origText = btn.textContent;
+      btn.disabled = true;
+      setBtnWorking(btn, true);
+      btn.textContent = useVerifiedAudit
+        ? 'กำลังวางแผน Pass 2 ตามข้อมูลที่ยืนยัน...'
+        : (isDeep ? 'กำลังวิเคราะห์ Deep Analysis (2-Pass)...' : 'กำลังสแกน 2-Pass และคำนวณงบอุปกรณ์...');
+      let res;
+      try {
+        res = await authFetch('/api/ai/analyze-room', { method: 'POST', body: fd });
+      } finally {
+        btn.disabled = false;
+        setBtnWorking(btn, false);
+        btn.textContent = origText;
+      }
+      if (!res.ok) {
+        const err = await res.json();
+        return alert(err.detail || err.error || 'วิเคราะห์ไม่สำเร็จ');
+      }
+      const data = await res.json();
+      lastAnalysisId = data.analysis_id || '';
+      document.getElementById('room-audit-review').style.display = 'none';
+      renderAnalysisResult(data, budgetVal);
+    }
+
+    let currentPins = [];
+    function focusPin(idx) {
+      document.querySelectorAll('.gear-pin, .pin-legend-item').forEach(el => el.classList.remove('active'));
+      const pin = document.getElementById(`pin-dot-${idx}`);
+      const leg = document.getElementById(`pin-leg-${idx}`);
+      if (pin) pin.classList.add('active');
+      if (leg) leg.classList.add('active');
+      const bar = document.getElementById('pin-glass-bar');
+      const found = currentPins.find(p => p.index === idx);
+      if (bar && found) {
+        bar.innerHTML = `<span class="pin-num-badge" style="width:18px;height:18px;font-size:10px;background:#d97706;margin-right:0;">${found.index}</span><span><strong>${found.name}</strong> — ${found.placement_note}</span>`;
+        bar.classList.add('show');
+      }
+    }
+    function togglePinsVisibility(btn) {
+      const stage = document.getElementById('after-pin-stage');
+      if (!stage) return;
+      const hidden = stage.classList.toggle('hide-pins');
+      btn.textContent = hidden ? '👁️ แสดงหมุด' : '👁️ ซ่อนหมุด';
+    }
+
+    async function runRoomMakeover() {
+      if (!uploadedRoomAngles.length) return alert('กรุณาแนบรูปห้องและกดวิเคราะห์ก่อนครับ');
+      const sel = document.getElementById('makeover-angle-select');
+      const parsedSel = sel ? parseInt(sel.value, 10) : 0;
+      const isIso = parsedSel === -1;
+      const targetIdx = isIso ? -1 : Math.max(0, Math.min(Number.isNaN(parsedSel) ? 0 : parsedSel, uploadedRoomAngles.length - 1));
+      const targetAngle = isIso
+        ? { label: '🏠 ภาพรวมทั้งห้อง (3D Isometric)', file: uploadedRoomAngles[0].file }
+        : uploadedRoomAngles[targetIdx];
+
+      const btn = document.getElementById('btn-makeover');
+      btn.disabled = true;
+      setBtnWorking(btn, true);
+      btn.textContent = isIso
+        ? `กำลังรวม ${uploadedRoomAngles.length} มุมสร้างภาพรวม 3D Isometric...`
+        : `กำลังใช้ ${uploadedRoomAngles.length} มุมสร้างภาพ After (${targetAngle.label})...`;
+      const fd = new FormData();
+      uploadedRoomAngles.forEach(a => {
+        fd.append('files', a.file);
+        fd.append('angle_labels', a.label);
+      });
+      fd.append('target_index', String(targetIdx));
+      fd.append('view_mode', isIso ? 'isometric_3d' : 'angle');
+      if (floorplanLayoutText) fd.append('floorplan_layout', floorplanLayoutText);
+      fd.append('steps_text', lastRoomSteps.join('||'));
+      fd.append('gear_text', lastRoomGear.join('||'));
+      fd.append('room_style', document.getElementById('room-style').value);
+      fd.append('organizing_profile', document.getElementById('room-profile')?.value || 'visible_detailed');
+      fd.append('budget_thb', document.getElementById('room-budget')?.value || '1500');
+      fd.append('room_purpose', document.getElementById('room-purpose').value);
+      fd.append('permanent_items', document.getElementById('room-permanent').value.trim());
+      fd.append('room_dimensions', getRoomDimensionsText());
+      const corrVal = (document.getElementById('room-audit-corrections')?.value || '').trim();
+      if (corrVal) fd.append('user_corrections', corrVal);
+      if (floorplanFile) {
+        const compFp = await compressImageForUpload(floorplanFile, 1280);
+        fd.append('floorplan', compFp);
+      }
+      if (lastAnalysisId) fd.append('analysis_id', lastAnalysisId);
+
+      let res;
+      try {
+        res = await authFetch('/api/ai/room-makeover', { method: 'POST', body: fd });
+      } finally {
+        btn.disabled = false;
+        setBtnWorking(btn, false);
+        btn.textContent = '🎨 สร้างภาพหลังจัดเก็บ';
+      }
+      const out = document.getElementById('makeover-output');
+      if (!res.ok) {
+        let err = {};
+        try { err = await res.json(); } catch (_) {}
+        const msg = err.detail || err.error || `ไม่สามารถสร้างภาพจำลองได้ในขณะนี้ (HTTP ${res.status})`;
+        out.style.display = 'block';
+        out.innerHTML = `<div class="tip-box" style="margin-top:12px; background:#fff5f5; color:#b42318;"></div>`;
+        out.firstElementChild.textContent = msg;
+        return;
+      }
+      const data = await res.json();
+      const beforeUrl = URL.createObjectURL(targetAngle.file);
+      const entry = {
+        angle_index: targetIdx,
+        angle_label: targetAngle.label,
+        before_image_url: beforeUrl,
+        after_image_url: data.after_image_url,
+        pins: data.pins || [],
+        after_model: data.model_used,
+        note: `${data.note} • ${targetAngle.label}`,
+      };
+      const existingPos = currentMakeovers.findIndex(m => m.angle_index === targetIdx);
+      if (existingPos >= 0) currentMakeovers[existingPos] = entry;
+      else currentMakeovers.push(entry);
+      currentMakeovers.sort((a, b) => (a.angle_index || 0) - (b.angle_index || 0));
+      renderMakeoverGallery(targetIdx);
+      loadRoomHistory();
+    }
+
+    async function importRoomChecklist() {
+      for (const r of roomItems.filter(x => x.checked)) {
+        const fd = new FormData();
+        fd.append('name', r.name);
+        fd.append('room', r.room);
+        fd.append('spot', r.spot);
+        fd.append('code', r.code);
+        fd.append('category', r.category || 'ของใช้ทั่วไป');
+        fd.append('tip', r.tip || '');
+        await authFetch('/api/items', { method: 'POST', body: fd });
+      }
+      await Promise.all([loadItems(), loadLifecycleAlerts()]);
+      switchView('home');
+    }
+
+    function openBoxModal(code) {
+      document.getElementById('box-search-input').value = code || '';
+      renderBox(code || 'A-01');
+      document.getElementById('modal-box').classList.add('open');
+    }
+
+    function renderBox(code) {
+      const clean = (code || '').trim().toUpperCase();
+      const sourceList = allItemsCache.length ? allItemsCache : items;
+      const found = sourceList.filter(i => (i.code || '').toUpperCase() === clean);
+      const el = document.getElementById('box-result');
+      if (!clean) return;
+      const isLocal = qrBaseUrl.includes('127.0.0.1') || qrBaseUrl.includes('localhost');
+      const localWarn = isLocal
+        ? `<div class="warn-box">⚠️ ปัจจุบัน QR ชี้ไปที่ <code>${qrBaseUrl}</code> (ใช้ได้เฉพาะบนคอมเครื่องนี้) หากต้องการพิมพ์แปะกล่องแล้วสแกนจากมือถือ ให้ตั้งค่า <code>PUBLIC_BASE_URL</code> ในไฟล์ <code>.env</code> เป็น URL มือถือก่อนครับ</div>`
+        : '';
+      el.innerHTML = `
+        <div class="tip-box qr-print-header" style="display:flex; align-items:center; gap:14px;">
+          <img class="qr-print-img" src="/api/containers/${encodeURIComponent(clean)}/qr.png" alt="QR ${clean}" style="width:76px;height:76px;border-radius:8px;background:#fff;padding:4px;flex-shrink:0;">
+          <div style="flex:1;"><strong class="qr-print-code" style="font-size:18px;">กล่อง ${clean}</strong><div style="font-size:12px; margin-top:2px;">พบ ${found.length} รายการ</div></div>
+          <button class="btn btn-primary btn-sm no-print" style="white-space:nowrap; flex-shrink:0;" onclick="window.print()">🖨️ พิมพ์ป้าย</button>
+        </div>
+        <div class="queue-list" style="margin-top:0;">
+          ${found.length ? found.map(i => `<div class="queue-card"><strong>${i.name}</strong><span style="font-size:12px;color:var(--muted);">${i.room} › ${i.spot}</span></div>`).join('') : '<div style="text-align:center;color:var(--muted);">ยังไม่มีรายการในกล่องนี้</div>'}
+        </div>
+        ${localWarn}
+      `;
+    }
+
+    // Phase 3: In-Browser QR Scanner (Live Camera on HTTPS + File Fallback)
+    let qrScannerInstance = null;
+    let qrLibPromise = null;
+    function loadQrLibrary() {
+      if (window.Html5Qrcode) return Promise.resolve();
+      if (!qrLibPromise) {
+        qrLibPromise = new Promise((resolve, reject) => {
+          const s = document.createElement('script');
+          s.src = 'https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js';
+          s.onload = resolve;
+          s.onerror = () => reject(new Error('โหลดไลบรารีสแกน QR ไม่สำเร็จ'));
+          document.head.appendChild(s);
+        });
+      }
+      return qrLibPromise;
+    }
+
+    function extractBoxCodeFromQr(decodedText) {
+      const text = (decodedText || '').trim();
+      try {
+        const u = new URL(text);
+        const boxParam = u.searchParams.get('box');
+        if (boxParam) return boxParam.trim().toUpperCase();
+      } catch {}
+      return text.toUpperCase();
+    }
+
+    async function openQrScanner() {
+      document.getElementById('modal-qr').classList.add('open');
+      const statusEl = document.getElementById('qr-status');
+      statusEl.textContent = '⏳ กำลังเปิดกล้องสำหรับสแกน QR...';
+      try {
+        await loadQrLibrary();
+      } catch (err) {
+        statusEl.textContent = 'ไม่สามารถโหลดตัวสแกน QR ได้ กรุณาตรวจสอบอินเทอร์เน็ต';
+        return;
+      }
+      const isSecure = window.isSecureContext || location.hostname === 'localhost' || location.hostname === '127.0.0.1';
+      if (!isSecure) {
+        statusEl.innerHTML = '⚠️ เบราว์เซอร์มือถือไม่อนุญาตให้เปิดกล้องสดบนลิงก์ <code>http://</code> — กดปุ่ม <strong>"🖼️ สแกนจากรูปถ่าย QR"</strong> ด้านล่าง หรือใช้แอปกล้องของมือถือสแกนป้าย QR โดยตรงได้เลยครับ (หากต้องการสแกนสดในแอป ให้เปิดผ่าน HTTPS Tunnel)';
+        return;
+      }
+      try {
+        qrScannerInstance = new Html5Qrcode('qr-reader');
+        await qrScannerInstance.start(
+          { facingMode: 'environment' },
+          { fps: 10, qrbox: { width: 220, height: 220 } },
+          (decodedText) => {
+            const boxCode = extractBoxCodeFromQr(decodedText);
+            closeQrScanner();
+            openBoxModal(boxCode);
+          },
+          () => {}
+        );
+        statusEl.textContent = 'ส่องกล้องไปที่ป้าย QR ข้างกล่องได้เลยครับ';
+      } catch (err) {
+        statusEl.textContent = 'ไม่สามารถเปิดกล้องสดได้ (อาจยังไม่ได้อนุญาตสิทธิ์กล้อง) — สามารถกด "สแกนจากรูปถ่าย QR" ด้านล่างแทนได้ครับ';
+      }
+    }
+
+    async function scanQrFromFile(file) {
+      if (!file) return;
+      const statusEl = document.getElementById('qr-status');
+      statusEl.textContent = '⏳ กำลังอ่านรหัส QR จากรูปถ่าย...';
+      try {
+        await loadQrLibrary();
+        if (qrScannerInstance) {
+          try { await qrScannerInstance.stop(); } catch {}
+        }
+        const tempScanner = new Html5Qrcode('qr-reader');
+        const decoded = await tempScanner.scanFile(file, true);
+        const boxCode = extractBoxCodeFromQr(decoded);
+        closeQrScanner();
+        openBoxModal(boxCode);
+      } catch {
+        statusEl.textContent = 'ไม่พบ QR Code ในภาพนี้ กรุณาถ่ายให้ชัดขึ้นแล้วลองใหม่ครับ';
+      }
+    }
+
+    async function closeQrScanner() {
+      if (qrScannerInstance) {
+        try { await qrScannerInstance.stop(); } catch {}
+        try { qrScannerInstance.clear(); } catch {}
+        qrScannerInstance = null;
+      }
+      closeModal('modal-qr');
+    }
+
+    function renderMakeoverGallery(targetAngleIdx) {
+      const out = document.getElementById('makeover-output');
+      if (!currentMakeovers.length) {
+        out.style.display = 'none';
+        return;
+      }
+      let activeIdx = currentMakeovers.findIndex(m => m.angle_index === targetAngleIdx);
+      if (activeIdx < 0) activeIdx = 0;
+      const item = currentMakeovers[activeIdx];
+      renderMakeoverVisual(
+        item.before_image_url || '',
+        item.after_image_url,
+        item.pins || [],
+        item.after_model || '',
+        item.note || `${item.angle_label || 'ภาพจำลอง'} • โหลดจากประวัติการจัดห้อง`
+      );
+      if (currentMakeovers.length > 1) {
+        const tabsHtml = `
+          <div class="makeover-tabs">
+            ${currentMakeovers.map((m, i) => `
+              <button type="button" class="makeover-tab-btn ${i === activeIdx ? 'active' : ''}" onclick="renderMakeoverGallery(${m.angle_index})">
+                🖼️ ${m.angle_label || ('มุมที่ ' + (m.angle_index + 1))}
+              </button>
+            `).join('')}
+          </div>
+        `;
+        out.insertAdjacentHTML('afterbegin', tabsHtml);
+      }
+    }
+
+    function renderMakeoverVisual(beforeUrl, afterUrl, pins, modelUsed, note) {
+      currentPins = pins || [];
+      const pinsHtml = currentPins.map(p => `
+        <button type="button" id="pin-dot-${p.index}" class="gear-pin"
+          style="left:${p.x_pct}%; top:${p.y_pct}%;"
+          onclick="focusPin(${p.index})"
+          onmouseenter="focusPin(${p.index})"
+          aria-label="ตำแหน่ง ${p.index}: ${p.name}">
+          ${p.index}
+        </button>
+      `).join('');
+      const legendHtml = currentPins.length ? `
+        <div class="pin-legend">
+          ${currentPins.map(p => `
+            <div id="pin-leg-${p.index}" class="pin-legend-item" onclick="focusPin(${p.index})" onmouseenter="focusPin(${p.index})">
+              <span class="pin-num-badge">${p.index}</span>
+              <div style="font-size:13px; line-height:1.4;">
+                <strong>${p.name}</strong>
+                <div style="color:var(--muted); font-size:12px;">📍 ${p.placement_note}</div>
+              </div>
+            </div>
+          `).join('')}
+        </div>
+      ` : '';
+      const out = document.getElementById('makeover-output');
+      out.style.display = 'block';
+      out.innerHTML = `
+        <div class="makeover-grid">
+          <div class="makeover-frame">
+            <div class="makeover-stage-wrap">
+              <img class="before-img" src="${beforeUrl}" alt="Before">
+            </div>
+            <div class="makeover-cap"><span>Before (ภาพห้องจริง)</span></div>
+          </div>
+          <div class="makeover-frame">
+            <div class="makeover-stage-wrap">
+              <div class="pin-stage" id="after-pin-stage">
+                <img src="${afterUrl}" alt="After">
+                ${pinsHtml}
+                <div class="pin-glass-bar" id="pin-glass-bar"></div>
+              </div>
+            </div>
+            <div class="makeover-cap">
+              <span>After (ปักหมุดอุปกรณ์)</span>
+              <span style="display:flex;align-items:center;gap:6px;">
+                ${currentPins.length ? '<button type="button" class="pin-toggle-btn" onclick="togglePinsVisibility(this)">👁️ ซ่อนหมุด</button>' : ''}
+                <span>${modelUsed || ''}</span>
+              </span>
+            </div>
+          </div>
+        </div>
+        ${legendHtml}
+        <div style="font-size:12px; color:var(--muted); margin-top:8px;">* ${note || 'ภาพจำลองแนวทางจัดเก็บโดย AI'}</div>
+      `;
+    }
+
+    function renderAnalysisResult(data, fallbackBudget) {
+      lastRoomSteps = data.steps || [];
+      const gear = data.recommended_gear || [];
+      lastRoomGear = gear.map(g => `${g.name} (${g.size_hint || ''})`);
+      document.getElementById('room-result').style.display = 'block';
+      const modeBadge = data.analysis_mode === 'deep'
+        ? `<span class="box-tag" style="margin-left:6px; background:#e0f2fe; color:#0369a1;">🔬 Deep (${data.model_used || 'Pro'})</span>`
+        : (data.model_used ? `<span class="box-tag" style="margin-left:6px;">${data.model_used}</span>` : '');
+      const flatBadge = typeof data.flat_surface_score === 'number'
+        ? `<span class="box-tag" style="margin-left:6px; background:#ecfdf5; color:#047857;">🧹 พื้นที่แนวราบโล่ง ${data.flat_surface_score}%</span>`
+        : '';
+      const profBadge = data.organizing_profile_label
+        ? `<span class="box-tag" style="margin-left:6px; background:#f5f3ff; color:#6d28d9;">🧠 ${data.organizing_profile_label}</span>`
+        : '';
+      document.getElementById('room-summary').innerHTML = `<strong>ระดับความรก ${data.clutter_score}%:</strong> ${data.summary} ${flatBadge} ${profBadge} ${modeBadge}`;
+
+      const alertsEl = document.getElementById('room-playbook-alerts');
+      const oop = data.out_of_place_items || [];
+      if (oop.length) {
+        alertsEl.style.display = 'block';
+        alertsEl.innerHTML = `<div class="tip-box" style="margin:0; background:#fef2f2; border-color:#fecaca; color:#991b1b;"><strong>🚫 ตรวจพบของผิดห้องที่ควรย้ายออก / คัดทิ้ง (${oop.length} รายการ):</strong><ul style="margin:6px 0 0; padding-left:18px;">${oop.map(item => `<li>${item}</li>`).join('')}</ul></div>`;
+      } else {
+        alertsEl.style.display = 'none';
+        alertsEl.innerHTML = '';
+      }
+
+      const zonesWrap = document.getElementById('room-zones-wrap');
+      const zones = data.inventory_zones || [];
+      if (zones.length) {
+        zonesWrap.style.display = 'block';
+        zonesWrap.innerHTML = `
+          <h3 style="margin:0 0 8px; font-size:15px;">🔎 ผลการสำรวจสิ่งของรายโซน (Pass 1)</h3>
+          <div class="zone-grid">
+            ${zones.map(z => `
+              <div class="zone-card">
+                <div class="zone-card-title">
+                  <span>${z.zone_name}</span>
+                  <span class="zone-vol-badge">${z.estimated_volume || ''}</span>
+                </div>
+                <div style="color:var(--muted); font-size:12px; margin-bottom:4px;">${(z.items_found || []).join(' • ')}</div>
+                <div style="font-size:11px; color:#b45309;">สาเหตุ: ${z.clutter_cause || '-'}</div>
+              </div>
+            `).join('')}
+          </div>
+        `;
+      } else {
+        zonesWrap.style.display = 'none';
+        zonesWrap.innerHTML = '';
+      }
+
+      const _escStep = (v) => String(v ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+      document.getElementById('room-steps').innerHTML = lastRoomSteps.map((s, i) => {
+        const cleanStep = String(s || '').trim().replace(/^\s*(?:ขั้นตอน(?:ที่)?\s*)?\d+[.):\-]\s*/, '');
+        return `<div class="step-card"><strong>${i+1}.</strong><span>${_escStep(cleanStep)}</span></div>`;
+      }).join('');
+
+      const diyWrap = document.getElementById('room-diy-wrap');
+      const diyTips = data.diy_zero_baht_tips || [];
+      const isZeroMode = Number(data.budget_thb ?? fallbackBudget ?? 1500) === 0;
+      if (diyTips.length) {
+        diyWrap.style.display = 'block';
+        diyWrap.innerHTML = `<div class="tip-box" style="margin:0; background:#f0fdf4; border-color:#bbf7d0; color:#14532d;"><strong>♻️ ไอเดียจัดระเบียบงบ 0 บาท (DIY จากของในบ้าน):</strong><ul style="margin:6px 0 0; padding-left:18px;">${diyTips.map(t => `<li>${t}</li>`).join('')}</ul></div>`;
+      } else {
+        diyWrap.style.display = 'none';
+        diyWrap.innerHTML = '';
+      }
+
+      const banner = document.getElementById('room-budget-banner');
+      const gearEl = document.getElementById('room-gear');
+      if (isZeroMode && !gear.length) {
+        banner.style.display = 'flex';
+        banner.innerHTML = `<span>♻️ โหมดงบ 0 บาท — เน้นคัดออก 3 กอง + ย้ายของผิดห้อง + DIY ของในบ้านก่อนซื้อใหม่</span><span>งบเฟส 1: ฿0</span>`;
+        gearEl.innerHTML = '';
+      } else if (gear.length) {
+        banner.style.display = 'flex';
+        banner.innerHTML = `
+          <span>🛒 อุปกรณ์จัดเก็บแนะนำ (${gear.length} รายการ • สไตล์ ${data.room_style || ''})</span>
+          <span>งบประเมินรวม ฿${Number(data.estimated_total_thb || 0).toLocaleString()} / งบที่ตั้งไว้ ฿${Number(data.budget_thb || fallbackBudget || 2000).toLocaleString()}</span>
+        `;
+        gearEl.innerHTML = gear.map((g, idx) => {
+          const subtotal = (g.quantity || 1) * (g.estimated_price_thb || 0);
+          const linksHtml = (g.store_links || []).map(l =>
+            `<a class="store-pill" href="${l.url}" target="_blank" rel="noopener noreferrer">🛍️ ${l.store} ↗</a>`
+          ).join('');
+          return `
+            <div class="gear-card">
+              <div class="gear-head">
+                <div>
+                  <span class="pin-num-badge">${idx + 1}</span><strong>${g.name}</strong> <span class="box-tag">×${g.quantity} ชิ้น</span>
+                  <div class="gear-meta">ขนาดแนะนำ: ${g.size_hint || '-'} • ${g.reason || ''}</div>
+                </div>
+                <div style="text-align:right; white-space:nowrap;">
+                  <strong style="color:var(--brand);">~฿${subtotal.toLocaleString()}</strong>
+                  <div style="font-size:11px; color:var(--muted);">฿${Number(g.estimated_price_thb || 0).toLocaleString()}/ชิ้น</div>
+                </div>
+              </div>
+              <div class="store-links">${linksHtml}</div>
+            </div>
+          `;
+        }).join('');
+      } else {
+        banner.style.display = 'none';
+        gearEl.innerHTML = '';
+      }
+
+      const noteEl = document.getElementById('room-budget-note');
+      if (data.budget_sufficiency_note) {
+        noteEl.style.display = 'block';
+        noteEl.innerHTML = `<div class="tip-box" style="margin:0; background:#fffbeb; border-color:#fde68a; color:#92400e;">💡 <strong>ประเมินความเพียงพอของงบ:</strong> ${data.budget_sufficiency_note}</div>`;
+      } else {
+        noteEl.style.display = 'none';
+        noteEl.innerHTML = '';
+      }
+
+      const p2Wrap = document.getElementById('room-phase2-wrap');
+      const p2Gear = data.phase2_gear || [];
+      if (p2Gear.length) {
+        p2Wrap.style.display = 'block';
+        p2Wrap.innerHTML = `
+          <div class="phase2-box">
+            <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:10px;">
+              <strong style="font-size:14px;">📦 แผนเฟส 2 (อุปกรณ์เพิ่มเติมหากต้องการเก็บให้หมดทั้งห้อง)</strong>
+              <span class="box-tag">งบเสริม ~฿${Number(data.phase2_total_thb || 0).toLocaleString()}</span>
+            </div>
+            <div class="gear-list">
+              ${p2Gear.map(g => {
+                const sub = (g.quantity || 1) * (g.estimated_price_thb || 0);
+                const links = (g.store_links || []).map(l => `<a class="store-pill" href="${l.url}" target="_blank" rel="noopener noreferrer">🛍️ ${l.store} ↗</a>`).join('');
+                return `
+                  <div class="gear-card">
+                    <div class="gear-head">
+                      <div>
+                        <strong>${g.name}</strong> <span class="box-tag">×${g.quantity} ชิ้น</span>
+                        <div class="gear-meta">ขนาดแนะนำ: ${g.size_hint || '-'} • ${g.reason || ''}</div>
+                      </div>
+                      <div style="text-align:right; white-space:nowrap;">
+                        <strong style="color:var(--brand);">~฿${sub.toLocaleString()}</strong>
+                      </div>
+                    </div>
+                    <div class="store-links">${links}</div>
+                  </div>
+                `;
+              }).join('')}
+            </div>
+          </div>
+        `;
+      } else {
+        p2Wrap.style.display = 'none';
+        p2Wrap.innerHTML = '';
+      }
+
+      const mks = Array.isArray(data.makeovers) ? data.makeovers : [];
+      if (mks.length) {
+        currentMakeovers = mks.map(m => ({
+          ...m,
+          note: `โหลดจากประวัติการจัดห้องที่บันทึกไว้ • ${m.angle_label || ''}`,
+        }));
+        renderMakeoverGallery(currentMakeovers[0].angle_index);
+      } else if (data.after_image_url) {
+        currentMakeovers = [{
+          angle_index: 0,
+          angle_label: 'มุมที่บันทึกไว้',
+          before_image_url: data.before_image_url || '',
+          after_image_url: data.after_image_url,
+          pins: data.pins || [],
+          after_model: data.after_model || data.model_used || '',
+          note: 'โหลดจากประวัติการจัดห้องที่บันทึกไว้',
+        }];
+        renderMakeoverGallery(0);
+      } else {
+        currentMakeovers = [];
+        document.getElementById('makeover-output').style.display = 'none';
+      }
+
+      roomItems = (data.extracted_items || []).map(ex => ({
+        checked: true, name: ex.name, room: ex.suggested_room || 'ห้องนั่งเล่น',
+        spot: 'จุดจัดเก็บใหม่', code: '', category: ex.category, tip: ex.suggested_space_method
+      }));
+      document.getElementById('room-checklist').innerHTML = roomItems.map((r, i) => `
+        <label class="queue-card" style="cursor:pointer;">
+          <input type="checkbox" ${r.checked ? 'checked' : ''} onchange="roomItems[${i}].checked=this.checked" style="width:18px;height:18px;accent-color:var(--brand);">
+          <strong>${r.name}</strong>
+          <span class="box-tag">${r.room}</span>
+        </label>
+      `).join('');
+    }
+
+    let historyPinEnabled = false;
+    let historyLocked = false;
+    let historyCount = 0;
+    let historyExpanded = false;
+    let historyUnlockedPin = '';
+
+    function updateRoomHistoryUI() {
+      const bar = document.getElementById('room-history-bar');
+      const list = document.getElementById('room-history-list');
+      const titleEl = document.getElementById('room-history-title');
+      const badgeEl = document.getElementById('room-history-lock-badge');
+      const toggleBtn = document.getElementById('btn-history-toggle');
+      const relockBtn = document.getElementById('btn-history-relock');
+      if (!bar || !list) return;
+
+      if (historyCount <= 0 && !savedAnalyses.length) {
+        bar.style.display = 'none';
+        return;
+      }
+      bar.style.display = 'block';
+      const cnt = historyLocked ? historyCount : savedAnalyses.length;
+      if (titleEl) titleEl.textContent = `🕒 ประวัติภาพ Before/After ล่าสุด (${cnt})`;
+      if (badgeEl) badgeEl.style.display = historyPinEnabled ? 'inline-flex' : 'none';
+
+      if (historyLocked) {
+        list.style.display = 'none';
+        list.innerHTML = '';
+        if (toggleBtn) toggleBtn.textContent = '🔓 ใส่ PIN เปิดดู';
+        if (relockBtn) relockBtn.style.display = 'none';
+        return;
+      }
+
+      if (relockBtn) relockBtn.style.display = (historyPinEnabled && historyUnlockedPin) ? 'inline-flex' : 'none';
+      if (toggleBtn) toggleBtn.textContent = historyExpanded ? '▾ ซ่อนประวัติ' : '▸ เปิดดูประวัติ';
+      list.style.display = historyExpanded ? 'grid' : 'none';
+
+      if (!historyExpanded) return;
+
+      list.innerHTML = savedAnalyses.map((a, idx) => {
+        const thumb = a.after_image_url || a.before_image_url || '';
+        const dt = a.created_at ? new Date(a.created_at).toLocaleDateString('th-TH', { day:'numeric', month:'short', hour:'2-digit', minute:'2-digit' }) : '';
+        return `
+          <div class="history-card" style="position:relative; padding-right:34px; cursor:pointer;" onclick="openSavedAnalysis(${idx})">
+            ${thumb ? `<img class="history-thumb" src="${thumb}" alt="room">` : '<div class="history-thumb"></div>'}
+            <div style="min-width:0; flex:1; text-align:left;">
+              <div style="font-size:13px; font-weight:700; color:var(--ink); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${a.room_style || 'วิเคราะห์ห้อง'} (${a.clutter_score}%)</div>
+              <div style="font-size:11px; color:var(--muted); margin-top:2px;">${dt} ${(a.makeovers && a.makeovers.length > 1) ? `• ✨ ภาพ After ${a.makeovers.length} มุม` : (a.after_image_url ? '• ✨ มีภาพ After' : '')}</div>
+            </div>
+            <button type="button" title="ลบประวัตินี้" onclick="event.stopPropagation(); deleteRoomAnalysisItem('${a.id}')" style="position:absolute; top:8px; right:8px; border:none; background:#fef2f2; color:#b91c1c; border-radius:8px; width:24px; height:24px; cursor:pointer; font-size:12px; display:flex; align-items:center; justify-content:center;">🗑️</button>
+          </div>
+        `;
+      }).join('');
+    }
+
+    async function loadRoomHistory(pinOverride = null) {
+      try {
+        const pinToUse = pinOverride !== null ? pinOverride : historyUnlockedPin;
+        const headers = pinToUse ? { 'X-History-Pin': pinToUse } : {};
+        const res = await authFetch('/api/room-analyses', { headers });
+        if (res.status === 403) {
+          historyUnlockedPin = '';
+          return { ok: false, error: 'รหัส PIN ไม่ถูกต้อง กรุณาลองใหม่' };
+        }
+        if (!res.ok) return { ok: false, error: 'โหลดประวัติไม่สำเร็จ' };
+        const data = await res.json();
+        historyPinEnabled = !!data.pin_enabled;
+        historyLocked = !!data.locked;
+        historyCount = typeof data.count === 'number' ? data.count : (data.analyses || []).length;
+        savedAnalyses = data.analyses || [];
+        if (!historyLocked && pinOverride) {
+          historyUnlockedPin = pinOverride;
+        }
+        updateRoomHistoryUI();
+        return { ok: true };
+      } catch {
+        return { ok: false, error: 'เชื่อมต่อเซิร์ฟเวอร์ไม่ได้' };
+      }
+    }
+
+    function toggleRoomHistory() {
+      if (historyLocked) {
+        const inp = document.getElementById('unlock-history-pin-input');
+        const errEl = document.getElementById('unlock-history-pin-err');
+        if (inp) inp.value = '';
+        if (errEl) errEl.style.display = 'none';
+        document.getElementById('modal-history-pin').classList.add('open');
+        setTimeout(() => { if (inp) inp.focus(); }, 100);
+        return;
+      }
+      historyExpanded = !historyExpanded;
+      updateRoomHistoryUI();
+    }
+
+    async function submitHistoryPinUnlock(ev) {
+      ev.preventDefault();
+      const inp = document.getElementById('unlock-history-pin-input');
+      const errEl = document.getElementById('unlock-history-pin-err');
+      const pin = (inp ? inp.value : '').trim();
+      if (!pin) return;
+      const r = await loadRoomHistory(pin);
+      if (!r.ok) {
+        if (errEl) {
+          errEl.textContent = r.error || 'รหัส PIN ไม่ถูกต้อง';
+          errEl.style.display = 'block';
+        }
+        return;
+      }
+      closeModal('modal-history-pin');
+      historyExpanded = true;
+      updateRoomHistoryUI();
+      showSnack('ปลดล็อกประวัติภาพแล้ว');
+    }
+
+    function lockRoomHistoryNow() {
+      historyUnlockedPin = '';
+      historyExpanded = false;
+      historyLocked = true;
+      savedAnalyses = [];
+      updateRoomHistoryUI();
+      showSnack('ล็อกประวัติภาพแล้ว');
+    }
+
+    async function deleteRoomAnalysisItem(analysisId) {
+      if (!analysisId) return;
+      if (!confirm('ลบประวัติภาพ Before/After รายการนี้ถาวรใช่ไหม?')) return;
+      const headers = historyUnlockedPin ? { 'X-History-Pin': historyUnlockedPin } : {};
+      const res = await authFetch(`/api/room-analyses/${encodeURIComponent(analysisId)}`, {
+        method: 'DELETE',
+        headers,
+      });
+      if (!res.ok) {
+        const d = await res.json().catch(() => ({}));
+        return alert(d.detail || 'ไม่สามารถลบรายการได้');
+      }
+      await loadRoomHistory();
+      showSnack('ลบรายการประวัติแล้ว');
+    }
+
+    function openSavedAnalysis(idx) {
+      const a = savedAnalyses[idx];
+      if (!a) return;
+      uploadedRoomAngles = [];
+      syncMakeoverAngleSelect();
+      lastAnalysisId = a.id || '';
+      renderAnalysisResult(a, a.budget_thb);
+      document.getElementById('room-result').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+
+    function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+
+    let searchTimer = null;
+    document.getElementById('search-input').addEventListener('input', () => {
+      clearTimeout(searchTimer);
+      searchTimer = setTimeout(loadItems, 300);
+    });
+
+    // Register PWA Service Worker
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('/sw.js').catch(() => {});
+      });
+    }
+
+    async function loadPostAuthData() {
+      await Promise.all([loadRooms(), loadItems(), loadRoomHistory(), loadLifecycleAlerts(), loadAiQuota()]);
+      const boxParam = new URLSearchParams(window.location.search).get('box');
+      if (boxParam && boxParam.trim()) {
+        openBoxModal(boxParam.trim().toUpperCase());
+      }
+    }
+
+    // Boot sequence + Auth Gate + Auto-open Box Peek if opened via QR Deep-Link (?box=CODE)
+    async function bootApp() {
+      await loadStatus();
+      // Handle Supabase password recovery redirect (#access_token=...&type=recovery or #error=...)
+      if (window.location.hash) {
+        const hashParams = new URLSearchParams(window.location.hash.slice(1));
+        const recAccess = hashParams.get('access_token') || '';
+        const recRefresh = hashParams.get('refresh_token') || '';
+        const recType = hashParams.get('type') || '';
+        const recErr = hashParams.get('error_description') || hashParams.get('error') || '';
+        if (recAccess) {
+          setAuthTokens(recAccess, recRefresh);
+          history.replaceState(null, '', window.location.pathname + window.location.search);
+          if (recType === 'recovery') {
+            document.getElementById('modal-reset-password').classList.add('open');
+            return;
+          }
+        } else if (recErr) {
+          history.replaceState(null, '', window.location.pathname + window.location.search);
+          openAuthModal('login');
+          const errBox = document.getElementById('auth-error');
+          if (errBox) {
+            errBox.textContent = 'ลิงก์รีเซ็ตรหัสผ่านหมดอายุหรือถูกใช้งานไปแล้ว กรุณากด "ลืมรหัสผ่าน?" เพื่อขอลิงก์ใหม่อีกครั้งครับ';
+            errBox.style.display = 'block';
+          }
+          return;
+        }
+      }
+      if (!getAccessToken()) {
+        openAuthModal('login');
+        return;
+      }
+      const meRes = await authFetch('/api/auth/me');
+      if (meRes.ok) {
+        const me = await meRes.json();
+        currentUser = me.user;
+        currentHousehold = me.household;
+        updateHeaderAuthBtn();
+        await loadPostAuthData();
+      } else {
+        openAuthModal('login');
+      }
+    }
+    syncMakeoverAngleSelect();
+    bootApp();
+  </script>
+</body>
+</html>

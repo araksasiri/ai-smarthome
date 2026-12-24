@@ -19,3 +19,5 @@ Thumbs.db
 
 # Local Supabase credentials
 .supa
+
+.patch_backups/

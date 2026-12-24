@@ -1,0 +1,452 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#1f5f4a" />
+  <title>เช็กก่อนซื้อ — บ้านของฉัน (AI SmartHome)</title>
+  <style>
+    :root {
+      --brand: #1f5f4a;
+      --brand-light: #e8f5ef;
+      --bg: #f6f8f7;
+      --card: #ffffff;
+      --text: #18221e;
+      --muted: #667085;
+      --border: #e4e7ec;
+      --warn-bg: #fff7ed;
+      --warn-border: #fdba74;
+      --warn-text: #9a3412;
+      --ok-bg: #ecfdf3;
+      --ok-border: #a6f4c5;
+      --ok-text: #067647;
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans Thai", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      padding-bottom: 40px;
+    }
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      background: var(--brand);
+      color: #fff;
+      padding: 12px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+    }
+    .topbar a, .topbar button {
+      color: #fff;
+      background: rgba(255,255,255,0.16);
+      border: none;
+      border-radius: 10px;
+      padding: 7px 11px;
+      font-size: 13px;
+      font-weight: 600;
+      text-decoration: none;
+      cursor: pointer;
+    }
+    .topbar a:active, .topbar button:active { transform: scale(0.96); }
+    .topbar-title { font-size: 16px; font-weight: 700; display: flex; align-items: center; gap: 6px; }
+    .container { max-width: 640px; margin: 0 auto; padding: 14px; }
+    .search-wrap {
+      position: relative;
+      display: flex;
+      align-items: center;
+      background: var(--card);
+      border: 2px solid var(--brand);
+      border-radius: 14px;
+      padding: 4px 10px;
+      box-shadow: 0 4px 14px rgba(31,95,74,0.08);
+    }
+    .search-wrap input {
+      width: 100%;
+      border: none;
+      outline: none;
+      font-size: 17px;
+      padding: 10px 8px;
+      background: transparent;
+      color: var(--text);
+    }
+    .clear-btn {
+      border: none;
+      background: #eef2f0;
+      color: var(--muted);
+      border-radius: 999px;
+      width: 28px;
+      height: 28px;
+      font-size: 15px;
+      cursor: pointer;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    .chips {
+      display: flex;
+      gap: 6px;
+      overflow-x: auto;
+      padding: 10px 0 4px;
+      scrollbar-width: none;
+    }
+    .chips::-webkit-scrollbar { display: none; }
+    .chip {
+      border: 1px solid var(--border);
+      background: var(--card);
+      color: var(--text);
+      border-radius: 999px;
+      padding: 6px 12px;
+      font-size: 13px;
+      white-space: nowrap;
+      cursor: pointer;
+    }
+    .chip.active { background: var(--brand); color: #fff; border-color: var(--brand); }
+    .status-line {
+      font-size: 12px;
+      color: var(--muted);
+      margin: 6px 2px 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .verdict {
+      border-radius: 14px;
+      padding: 12px 14px;
+      margin-bottom: 12px;
+      font-size: 14px;
+      line-height: 1.45;
+      border: 1px solid transparent;
+    }
+    .verdict.warn { background: var(--warn-bg); border-color: var(--warn-border); color: var(--warn-text); }
+    .verdict.ok { background: var(--ok-bg); border-color: var(--ok-border); color: var(--ok-text); }
+    .verdict strong { display: block; font-size: 15px; margin-bottom: 2px; }
+    .ai-btn {
+      margin-top: 8px;
+      width: 100%;
+      padding: 10px 14px;
+      border-radius: 10px;
+      border: none;
+      background: var(--brand);
+      color: #fff;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .ai-btn:disabled { opacity: 0.6; cursor: wait; }
+    .item-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 12px 14px;
+      margin-bottom: 10px;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 10px;
+    }
+    .item-name { font-size: 15px; font-weight: 700; margin-bottom: 4px; }
+    .item-meta { font-size: 13px; color: var(--muted); line-height: 1.45; }
+    .badge {
+      display: inline-block;
+      font-size: 12px;
+      font-weight: 700;
+      padding: 3px 8px;
+      border-radius: 999px;
+      background: var(--brand-light);
+      color: var(--brand);
+      white-space: nowrap;
+    }
+    .reason-pill {
+      margin-top: 6px;
+      font-size: 12px;
+      background: #ecfdf3;
+      color: #067647;
+      padding: 4px 8px;
+      border-radius: 8px;
+      display: inline-block;
+    }
+    .empty-auth {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 20px;
+      text-align: center;
+      margin-top: 20px;
+    }
+    .empty-auth a {
+      display: inline-block;
+      margin-top: 10px;
+      background: var(--brand);
+      color: #fff;
+      text-decoration: none;
+      padding: 10px 18px;
+      border-radius: 10px;
+      font-weight: 600;
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <a href="/">← หน้าหลัก</a>
+    <div class="topbar-title">🛒 เช็กก่อนซื้อ</div>
+    <button type="button" id="btn-sync" onclick="syncItems(true)">↻ ซิงก์</button>
+  </header>
+
+  <main class="container">
+    <div id="auth-gate" class="empty-auth" style="display:none;">
+      <div style="font-size:15px; font-weight:700;">กรุณาเข้าสู่ระบบก่อนใช้งานโหมดเช็กก่อนซื้อ</div>
+      <div style="font-size:13px; color:var(--muted); margin-top:4px;">เข้าสู่ระบบที่หน้าหลักครั้งเดียว แล้วเปิดหน้านี้ซ้ำได้ทันทีจากมือถือ</div>
+      <a href="/">ไปหน้าเข้าสู่ระบบ</a>
+    </div>
+
+    <div id="shop-app">
+      <div class="search-wrap">
+        <span style="font-size:18px; padding-left:4px;">🔍</span>
+        <input id="shop-q" type="search" placeholder="พิมพ์ของที่กำลังจะซื้อ เช่น สายชาร์จ, ถ่าน, เทป..." autocomplete="off" autofocus />
+        <button type="button" id="btn-clear" class="clear-btn" onclick="clearSearch()" aria-label="ล้างคำค้น">✕</button>
+      </div>
+
+      <div class="chips" id="cat-chips">
+        <button type="button" class="chip active" data-q="">ทั้งหมด</button>
+        <button type="button" class="chip" data-q="สาย">สายไฟ/ชาร์จ</button>
+        <button type="button" class="chip" data-q="เครื่องมือ">เครื่องมือช่าง</button>
+        <button type="button" class="chip" data-q="ยา">ยา/สุขภาพ</button>
+        <button type="button" class="chip" data-q="กล่อง">กล่อง/จัดเก็บ</button>
+        <button type="button" class="chip" data-q="ปลั๊ก">ปลั๊ก/อะแดปเตอร์</button>
+      </div>
+
+      <div class="status-line">
+        <span id="sync-status">กำลังโหลดรายการของในบ้าน...</span>
+        <span id="item-count"></span>
+      </div>
+
+      <div id="verdict-box"></div>
+      <div id="results-list"></div>
+    </div>
+  </main>
+
+  <script>
+    const CACHE_KEY = 'smarthome_shop_cache_v1';
+    let allItems = [];
+    let aiModeItems = null;
+
+    function escapeHtml(v) {
+      return String(v ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function getAccessToken() { return localStorage.getItem('smarthome_access_token') || ''; }
+    function getRefreshToken() { return localStorage.getItem('smarthome_refresh_token') || ''; }
+
+    async function tryRefreshSession() {
+      const rt = getRefreshToken();
+      if (!rt) return false;
+      try {
+        const res = await fetch('/api/auth/refresh', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ refresh_token: rt }),
+        });
+        if (!res.ok) return false;
+        const data = await res.json();
+        if (data.access_token) localStorage.setItem('smarthome_access_token', data.access_token);
+        if (data.refresh_token) localStorage.setItem('smarthome_refresh_token', data.refresh_token);
+        return Boolean(data.access_token);
+      } catch (_) {
+        return false;
+      }
+    }
+
+    async function authFetch(url, retried = false) {
+      const headers = new Headers();
+      const token = getAccessToken();
+      if (token) headers.set('Authorization', `Bearer ${token}`);
+      const res = await fetch(url, { headers });
+      if (res.status === 401 && !retried) {
+        const ok = await tryRefreshSession();
+        if (ok) return authFetch(url, true);
+      }
+      return res;
+    }
+
+    function loadCache() {
+      try {
+        const raw = localStorage.getItem(CACHE_KEY);
+        if (!raw) return false;
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed.items)) {
+          allItems = parsed.items;
+          const t = parsed.savedAt ? new Date(parsed.savedAt).toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit' }) : '';
+          document.getElementById('sync-status').textContent = t ? `โหลดจากแคช (${t}) • กำลังซิงก์...` : 'โหลดจากแคชแล้ว';
+          render();
+          return true;
+        }
+      } catch (_) {}
+      return false;
+    }
+
+    async function syncItems(manual = false) {
+      if (!getAccessToken()) {
+        document.getElementById('auth-gate').style.display = 'block';
+        document.getElementById('shop-app').style.display = 'none';
+        return;
+      }
+      const btn = document.getElementById('btn-sync');
+      if (manual) btn.textContent = '...';
+      try {
+        const res = await authFetch('/api/items');
+        if (res.status === 401) {
+          document.getElementById('auth-gate').style.display = 'block';
+          document.getElementById('shop-app').style.display = 'none';
+          return;
+        }
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        const data = await res.json();
+        allItems = Array.isArray(data.items) ? data.items : [];
+        localStorage.setItem(CACHE_KEY, JSON.stringify({ savedAt: Date.now(), items: allItems }));
+        const nowStr = new Date().toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit' });
+        document.getElementById('sync-status').textContent = `ซิงก์ล่าสุด ${nowStr}`;
+        render();
+      } catch (_) {
+        document.getElementById('sync-status').textContent = allItems.length
+          ? 'โหมดออฟไลน์ (ใช้ข้อมูลแคชล่าสุด)'
+          : 'เชื่อมต่อไม่สำเร็จ ลองกดซิงก์ใหม่';
+      } finally {
+        btn.textContent = '↻ ซิงก์';
+      }
+    }
+
+    function matchLocal(q) {
+      const terms = q.toLowerCase().split(/\s+/).filter(Boolean);
+      if (!terms.length) return allItems;
+      return allItems.filter(it => {
+        const hay = `${it.name || ''} ${it.category || ''} ${it.room || ''} ${it.spot || ''} ${it.box_code || ''} ${it.note || ''}`.toLowerCase();
+        return terms.every(t => hay.includes(t));
+      });
+    }
+
+    function renderCards(items) {
+      const box = document.getElementById('results-list');
+      if (!items.length) {
+        box.innerHTML = '';
+        return;
+      }
+      box.innerHTML = items.slice(0, 60).map(it => {
+        const qty = Number(it.quantity || 1);
+        const locParts = [it.room, it.spot, it.box_code ? `กล่อง ${it.box_code}` : ''].filter(Boolean);
+        const loc = locParts.length ? locParts.join(' › ') : 'ยังไม่ระบุจุดเก็บ';
+        const reason = it.match_reason ? `<div class="reason-pill">🤖 ${escapeHtml(it.match_reason)}</div>` : '';
+        const note = it.note ? `<div class="item-meta">📝 ${escapeHtml(it.note)}</div>` : '';
+        return `
+          <div class="item-card">
+            <div>
+              <div class="item-name">${escapeHtml(it.name)}</div>
+              <div class="item-meta">📍 ${escapeHtml(loc)}</div>
+              ${note}
+              ${reason}
+            </div>
+            <span class="badge">มี ${qty} ชิ้น</span>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function render() {
+      const input = document.getElementById('shop-q');
+      const q = (input.value || '').trim();
+      document.getElementById('btn-clear').style.display = q ? 'flex' : 'none';
+      document.getElementById('item-count').textContent = `ทั้งหมด ${allItems.length} รายการ`;
+
+      const verdictBox = document.getElementById('verdict-box');
+      if (aiModeItems !== null) {
+        if (aiModeItems.length) {
+          verdictBox.innerHTML = `<div class="verdict warn"><strong>⚠️ AI พบของที่ใกล้เคียง ${aiModeItems.length} รายการในบ้าน</strong>เช็กก่อนซื้อเพื่อป้องกันซื้อซ้ำครับ</div>`;
+          renderCards(aiModeItems);
+        } else {
+          verdictBox.innerHTML = `<div class="verdict ok"><strong>✅ ไม่พบของที่ใกล้เคียงในบ้าน (ตรวจด้วย AI แล้ว)</strong>ซื้อได้เลยครับ ไม่น่าซ้ำกับของที่มีอยู่</div>`;
+          renderCards([]);
+        }
+        return;
+      }
+
+      const matched = matchLocal(q);
+      if (!q) {
+        verdictBox.innerHTML = '';
+        renderCards(matched);
+        return;
+      }
+
+      if (matched.length) {
+        verdictBox.innerHTML = `
+          <div class="verdict warn">
+            <strong>⚠️ ที่บ้านมีอยู่แล้ว ${matched.length} รายการ</strong>
+            ดูพิกัดด้านล่างก่อนตัดสินใจซื้อซ้ำนะครับ
+          </div>`;
+        renderCards(matched);
+      } else {
+        verdictBox.innerHTML = `
+          <div class="verdict ok">
+            <strong>✅ ยังไม่พบ "${escapeHtml(q)}" ในบ้าน</strong>
+            หากกลัวว่าบันทึกไว้ด้วยชื่ออื่น ลองให้ AI ช่วยค้นด้วยภาษาพูดได้ครับ
+            <button type="button" class="ai-btn" id="btn-ai-check" onclick="runAiShopCheck()">🤖 ลองค้นด้วย AI ภาษาพูด</button>
+          </div>`;
+        renderCards([]);
+      }
+    }
+
+    async function runAiShopCheck() {
+      const q = (document.getElementById('shop-q').value || '').trim();
+      if (!q) return;
+      const btn = document.getElementById('btn-ai-check');
+      if (btn) { btn.disabled = true; btn.textContent = 'กำลังให้ AI ค้นหา...'; }
+      try {
+        const res = await authFetch('/api/items/semantic-search?q=' + encodeURIComponent(q));
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        const data = await res.json();
+        aiModeItems = Array.isArray(data.items) ? data.items : [];
+        render();
+      } catch (_) {
+        if (btn) { btn.disabled = false; btn.textContent = '⚠️ ค้นด้วย AI ไม่สำเร็จ ลองใหม่'; }
+      }
+    }
+
+    function clearSearch() {
+      const input = document.getElementById('shop-q');
+      input.value = '';
+      aiModeItems = null;
+      document.querySelectorAll('#cat-chips .chip').forEach((c, i) => c.classList.toggle('active', i === 0));
+      render();
+      input.focus();
+    }
+
+    document.getElementById('shop-q').addEventListener('input', () => {
+      aiModeItems = null;
+      render();
+    });
+
+    document.getElementById('cat-chips').addEventListener('click', (ev) => {
+      const btn = ev.target.closest('.chip');
+      if (!btn) return;
+      document.querySelectorAll('#cat-chips .chip').forEach(c => c.classList.remove('active'));
+      btn.classList.add('active');
+      document.getElementById('shop-q').value = btn.dataset.q || '';
+      aiModeItems = null;
+      render();
+    });
+
+    loadCache();
+    syncItems(false);
+  </script>
+</body>
+</html>

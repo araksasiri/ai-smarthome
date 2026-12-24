@@ -34,7 +34,7 @@ templates = Jinja2Templates(directory=str(BASE_DIR / "templates"))
 limiter = Limiter(key_func=get_remote_address)
 _MAKEOVER_RATE_LIMIT = f"{max(settings.ai_makeover_daily_limit, 5)}/day"
 _VISION_RATE_LIMIT = f"{max(settings.ai_daily_quota_per_household, 20)}/day"
-app = FastAPI(title="AI SmartHome Web App", version="4.4.2")
+app = FastAPI(title="AI SmartHome Web App", version="4.5.0")
 app.state.limiter = limiter
 
 
@@ -90,17 +90,22 @@ async def user_guide(request: Request):
     return templates.TemplateResponse(request=request, name="guide.html")
 
 
+@app.get("/shop", response_class=HTMLResponse)
+async def pre_shopping_check(request: Request):
+    return templates.TemplateResponse(request=request, name="shop.html")
+
+
 
 @app.get("/healthz")
 def healthz():
-    return {"status": "ok", "version": "4.4.2"}
+    return {"status": "ok", "version": "4.5.0"}
 
 
 @app.get("/api/status")
 def api_status(request: Request):
     qr_base = (settings.public_base_url or str(request.base_url)).rstrip("/")
     return {
-        "version": "4.4.2",
+        "version": "4.5.0",
         "auth_enabled": True,
         "db_mode": "supabase" if store.use_supabase else "local_json",
         "ai_mode": settings.ai_vision_model if settings.gemini_api_key else "mock_local",

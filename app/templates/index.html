@@ -316,6 +316,7 @@
         <button class="seg-btn" id="nav-room" onclick="switchView('room')">ช่วยจัดห้องรก</button>
       </nav>
       <div style="display:flex; gap:6px; align-items:center;">
+        <a class="btn btn-ghost btn-sm" href="/shop" title="ค้นหาด่วนบนมือถือก่อนซื้อของ" style="text-decoration:none; white-space:nowrap;">🛒 เช็กก่อนซื้อ</a>
         <a class="btn btn-ghost btn-sm" href="/guide" target="_blank" rel="noopener" title="คู่มือการใช้งานระบบ" style="text-decoration:none; white-space:nowrap;">📖 คู่มือ</a>
         <button class="btn btn-ghost btn-sm" id="btn-family-modal" onclick="openFamilyOrAuthModal()" title="บัญชีและสมาชิกในบ้าน" style="white-space:nowrap;">👤 เข้าสู่ระบบ</button>
         <button class="btn btn-outline btn-sm header-qr-btn" onclick="openQrScanner()" title="สแกน QR ข้างกล่อง">📷 QR</button>
@@ -3228,9 +3229,10 @@
         zonesWrap.innerHTML = '';
       }
 
+      const _escStep = (v) => String(v ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
       document.getElementById('room-steps').innerHTML = lastRoomSteps.map((s, i) => {
         const cleanStep = String(s || '').trim().replace(/^\s*(?:ขั้นตอน(?:ที่)?\s*)?\d+[.):\-]\s*/, '');
-        return `<div class="step-card"><strong>${i+1}.</strong><span>${cleanStep}</span></div>`;
+        return `<div class="step-card"><strong>${i+1}.</strong><span>${_escStep(cleanStep)}</span></div>`;
       }).join('');
 
       const diyWrap = document.getElementById('room-diy-wrap');
